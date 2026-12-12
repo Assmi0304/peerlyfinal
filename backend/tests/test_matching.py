@@ -203,7 +203,7 @@ def test_harness_runs_baselines_and_reports_rates():
     students = synthetic.make_students(60, seed=0, profile="hard")
     projects = synthetic.make_projects(8, seed=1)
     rows = evaluate.run(students, projects, evaluate.build_methods(students, random.Random(0), False))
-    assert [r["method"] for r in rows] == ["Random", "Friend-formed", "Skill-only", "Greedy"]
+    assert [r["method"] for r in rows] == ["Random", "Friend-formed", "Skill-only", "Greedy", "Greedy (rule-aware)"]
     for r in rows:
         assert 0.0 <= r["valid_rate"] <= 1.0 and 0.0 <= r["avg_score"] <= 1.0
     assert "| Method |" in evaluate.to_markdown(rows, "meta")
@@ -224,3 +224,22 @@ def test_service_match_end_to_end_when_solver_present():
     from app.matching import service
     out = service.match_project("A web app", ["Frontend", "Backend", "Designer"])
     assert len(out["members"]) == 3 and 0.0 < out["score"] <= 1.0 and out["data_is_synthetic"]
+
+
+def test_rule_aware_greedy_is_valid_more_often_than_plain_greedy():
+    students = synthetic.make_students(120, seed=0, profile="hard")
+    projects = synthetic.make_projects(30, seed=1)
+    plain = sum(score.is_valid_team(baselines.greedy_team(students, p), p) for p in projects)
+    aware = sum(score.is_valid_team(baselines.greedy_rule_aware_team(students, p), p) for p in projects)
+    assert aware > plain
+
+
+def test_aggregate_mean_and_std():
+    from app.matching import evaluate
+    base = {"method": "M", **{m: 0.0 for m in evaluate.METRICS}}
+    r1 = [dict(base, avg_score=0.2)]
+    r2 = [dict(base, avg_score=0.4)]
+    out = evaluate.aggregate([r1, r2])[0]
+    assert out["avg_score"] == pytest.approx(0.3) and out["avg_score_std"] == pytest.approx(0.1)
+    assert out["n_seeds"] == 2
+    assert "±" in evaluate.to_markdown_agg([out], "meta")

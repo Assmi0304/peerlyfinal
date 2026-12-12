@@ -9,3 +9,8 @@ Added in `backend/app/matching/`:
 - `tests/test_matching.py` tests for the formula, data, baselines and optimiser.
 
 Not yet done: embeddings in pgvector, the FastAPI endpoint, the evaluation harness (Step 3).
+
+## Update: fair baseline and multi-seed evaluation
+- `baselines.greedy_rule_aware_team`: the strongest fair greedy (knows the schedule rule and the pair terms).
+- `evaluate.py` now averages over `--seeds` seeds (default 10) and prints mean ± std.
+  Run: `python -m app.matching.evaluate --profile hard --students 120 --projects 30 --seeds 10` (about 3 minutes).
