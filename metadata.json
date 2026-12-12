@@ -1,0 +1,6 @@
+{
+  "name": "Peerly",
+  "description": "College-exclusive peer discovery and collaboration platform for students to find teammates, match skills, and build together.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

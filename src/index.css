@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-black: #03050A;
+    --color-dark: #080B11;
+    --color-surface: #0D121A;
+    --color-surface-hover: #141B26;
+    --color-border: #1C2330;
+    --color-border-subtle: #141923;
+    --color-text-primary: #FFFFFF;
+    --color-text-muted: #B4BCC8;
+    --color-text-dim: #8E97A4;
+    --color-brand-blue: #2563FF;
+    --color-bright-blue: #60A5FA;
+  }
+
+  body {
+    background-color: #03050A;
+    color: #FFFFFF;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+}
+
+.font-brand {
+  font-family: 'Playfair Display', 'Caveat', Georgia, Cambria, 'Times New Roman', serif;
+  font-style: italic;
+}
+
+.font-display {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom stroke drawing animation for handwritten SVG path */
+@keyframes strokeDraw {
+  0% {
+    stroke-dashoffset: 1000;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.animate-stroke-draw {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: strokeDraw 2.8s cubic-bezier(0.35, 0, 0.25, 1) forwards;
+}
+
+/* Smooth scroll & accessibility */
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
