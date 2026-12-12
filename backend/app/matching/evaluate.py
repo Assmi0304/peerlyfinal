@@ -32,6 +32,7 @@ def build_methods(students, rng, include_peerly: bool):
         "Friend-formed": lambda p: baselines.friend_formed_team(students, p, rng),
         "Skill-only": lambda p: baselines.skill_only_team(students, p),
         "Greedy": lambda p: baselines.greedy_team(students, p),
+        "Greedy (rule-aware)": lambda p: baselines.greedy_rule_aware_team(students, p),
     }
     if include_peerly:
         methods["Peerly (no pair terms)"] = lambda p: optimise_team(students, p, weights=_no_pair_weights())
@@ -74,6 +75,36 @@ def run(students, projects, methods) -> list[dict]:
     return rows
 
 
+METRICS = ("valid_rate", "avg_score", "raw_score", "skill_cover", "schedule_fit", "seconds_per_project")
+
+
+def aggregate(runs: list[list[dict]]) -> list[dict]:
+    """Combine several seeds: mean and standard deviation of every metric, per method."""
+    out = []
+    for i, first in enumerate(runs[0]):
+        row = {"method": first["method"], "n_seeds": len(runs)}
+        for m in METRICS:
+            vals = [run[i][m] for run in runs]
+            mean = sum(vals) / len(vals)
+            row[m] = mean
+            row[m + "_std"] = (sum((v - mean) ** 2 for v in vals) / len(vals)) ** 0.5
+        out.append(row)
+    return out
+
+
+def to_markdown_agg(rows: list[dict], meta: str) -> str:
+    head = ("| Method | Valid teams | Avg score (invalid = 0) | Raw score (rule ignored) | Skill cover "
+            "| Schedule fit | s/project |\n|---|---|---|---|---|---|---|\n")
+    f = lambda r, m, pct=False: (f"{r[m]:.0%} ± {r[m + '_std']:.0%}" if pct
+                                  else f"{r[m]:.3f} ± {r[m + '_std']:.3f}")
+    body = "".join(
+        f"| {r['method']} | {f(r, 'valid_rate', True)} | {f(r, 'avg_score')} | {f(r, 'raw_score')} "
+        f"| {f(r, 'skill_cover')} | {f(r, 'schedule_fit')} | {r['seconds_per_project']:.3f} |\n"
+        for r in rows
+    )
+    return f"{meta}\n\n{head}{body}"
+
+
 def to_markdown(rows: list[dict], meta: str) -> str:
     head = "| Method | Valid teams | Avg score (invalid = 0) | Raw score (rule ignored) | Skill cover | Schedule fit | s/project |\n|---|---|---|---|---|---|---|\n"
     body = "".join(
@@ -89,13 +120,10 @@ def main() -> None:
     ap.add_argument("--students", type=int, default=120)
     ap.add_argument("--projects", type=int, default=30)
     ap.add_argument("--profile", default="hard", choices=list(synthetic.PROFILES))
-    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--seed", type=int, default=0, help="first seed")
+    ap.add_argument("--seeds", type=int, default=10, help="how many seeds to average over")
     ap.add_argument("--out", default="results")
     a = ap.parse_args()
-
-    students = synthetic.make_students(a.students, seed=a.seed, profile=a.profile)
-    projects = synthetic.make_projects(a.projects, seed=a.seed + 1)
-    rng = random.Random(a.seed)
 
     try:
         import ortools  # noqa: F401
@@ -104,10 +132,19 @@ def main() -> None:
         have = False
         print("OR-Tools not installed: running baselines only. Run: pip install ortools")
 
-    rows = run(students, projects, build_methods(students, rng, have))
-    meta = (f"Synthetic data. profile={a.profile}, students={a.students}, projects={a.projects}, seed={a.seed}, "
-            f"weights={DEFAULT_WEIGHTS}")
-    md = to_markdown(rows, meta)
+    runs = []
+    for k in range(a.seeds):
+        seed = a.seed + k
+        students = synthetic.make_students(a.students, seed=seed, profile=a.profile)
+        projects = synthetic.make_projects(a.projects, seed=seed + 1000)
+        runs.append(run(students, projects, build_methods(students, random.Random(seed), have)))
+        print(f"seed {seed} done", flush=True)
+
+    rows = aggregate(runs)
+    meta = (f"Synthetic data. profile={a.profile}, students={a.students}, projects per seed={a.projects}, "
+            f"seeds={a.seeds} (mean ± std), weights={DEFAULT_WEIGHTS}")
+    md = to_markdown_agg(rows, meta)
+    print()
     print(md)
 
     out = Path(a.out)

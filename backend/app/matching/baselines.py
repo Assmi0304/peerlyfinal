@@ -7,7 +7,7 @@ from collections import defaultdict
 
 from ..config import DEFAULT_WEIGHTS
 from .models import Project, Student, Team
-from .score import individual_score, skill_cover
+from .score import MIN_OVERLAP_SLOTS, individual_score, overlap_slots, pair_score, skill_cover
 
 
 def random_team(students: list[Student], project: Project, rng: random.Random) -> Team:
@@ -56,4 +56,35 @@ def greedy_team(
         )
         team[role.name] = best
         used.add(best.id)
+    return team
+
+
+def greedy_rule_aware_team(
+    students: list[Student], project: Project, weights: dict[str, float] = DEFAULT_WEIGHTS
+) -> Team:
+    """The strongest fair greedy: it knows the schedule rule AND the pair terms.
+
+    For each role in order it picks the unused student who (1) shares enough free time with
+    everyone already chosen and (2) has the best individual score plus pair score with them.
+    It still decides one role at a time, so it can paint itself into a corner; if no student
+    fits the rule for a role it takes the best remaining one and the team ends up invalid.
+    """
+    used: set[str] = set()
+    chosen: list[Student] = []
+    team: Team = {}
+    for role in project.roles:
+        free = [s for s in students if s.id not in used]
+        ok = [s for s in free if all(overlap_slots(s, c) >= MIN_OVERLAP_SLOTS for c in chosen)]
+        pool = ok or free
+
+        def value(s: Student) -> float:
+            v = individual_score(s, role, weights)
+            if chosen:
+                v += sum(pair_score(s, c, weights) for c in chosen) / len(chosen)
+            return v
+
+        best = max(pool, key=value)
+        team[role.name] = best
+        used.add(best.id)
+        chosen.append(best)
     return team
