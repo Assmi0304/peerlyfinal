@@ -20,6 +20,21 @@ jobs:
       - name: Evaluation table (baselines and Peerly)
         run: python -m app.matching.evaluate --profile hard --students 120 --projects 30
 
+  embeddings:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt -r requirements-ml.txt
+      - run: pytest -q -rs tests/test_embeddings.py
+      - name: Evaluation with real sentence embeddings
+        run: python -m app.matching.evaluate --profile hard --students 120 --projects 30 --seeds 5 --embeddings fastembed
+
   frontend:
     runs-on: ubuntu-latest
     steps:
