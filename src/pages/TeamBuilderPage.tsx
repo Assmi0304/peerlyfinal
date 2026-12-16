@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { findTeam, ROLE_OPTIONS, suggestRoles, type TeamResult } from '../lib/match';
 
 type Step = 'idea' | 'roles' | 'result';
@@ -46,6 +47,17 @@ export function TeamBuilderPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-6 pb-20 pt-8 sm:px-10">
+      <div className="mb-3 flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          className="rounded-lg px-3 py-2 text-xs font-medium text-soft transition-colors hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={step === 'idea'}
+          onClick={() => setStep(step === 'result' ? 'roles' : 'idea')}
+        >
+          ← {step === 'result' ? 'Back to roles' : 'Back'}
+        </button>
+        <Link to="/" className="rounded-lg px-3 py-2 text-xs font-medium text-soft transition-colors hover:text-fg">Return home</Link>
+      </div>
       <p className="eyebrow">Step {stepNumber} of 3</p>
 
       {step === 'idea' && (

@@ -27,6 +27,8 @@ describe('Peerly pages', () => {
   it('walks idea, roles and result in the team builder', async () => {
     const user = userEvent.setup();
     renderAt('/team-builder');
+    expect(screen.getByRole('button', { name: /back/i })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /return home/i })).toBeInTheDocument();
     const next = screen.getByRole('button', { name: /suggest roles/i });
     expect(next).toBeDisabled();
     await user.type(screen.getByLabelText(/your project idea/i), 'A study planner web app');
@@ -35,6 +37,12 @@ describe('Peerly pages', () => {
     await user.click(screen.getByRole('button', { name: /find my team/i }));
     expect(await screen.findByRole('heading', { name: /your best team/i })).toBeInTheDocument();
     expect(screen.getByText(/example students/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /back to roles/i }));
+    expect(screen.getByRole('heading', { name: /who do you need/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /find my team/i }));
+    expect(await screen.findByRole('heading', { name: /your best team/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /return home/i }));
+    expect(screen.getByRole('heading', { level: 1, name: /find your people/i })).toBeInTheDocument();
   });
 
   it('lets anyone publish a community post', async () => {
