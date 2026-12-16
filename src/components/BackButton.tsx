@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router';
 export function BackButton() {
   const navigate = useNavigate();
   const location = useLocation();
-  if (location.pathname === '/') return null;
+  if (location.pathname === '/' || location.pathname === '/team-builder') return null;
 
   const cameFromInsideApp = location.key !== 'default';
   return (
