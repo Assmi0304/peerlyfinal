@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import App from '../../App';
 import { demoTeam, suggestRoles } from '../../lib/match';
 
@@ -14,6 +14,10 @@ function renderAt(path: string) {
 }
 
 describe('Peerly pages', () => {
+  beforeEach(() => {
+    sessionStorage.setItem('peerly_intro_seen', 'true');
+  });
+
   it('renders the home hero with a way into the team builder', () => {
     renderAt('/');
     expect(screen.getByRole('heading', { level: 1, name: /find your people/i })).toBeInTheDocument();

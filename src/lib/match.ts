@@ -32,7 +32,7 @@ const NAMES = [
   'Kabir Shah', 'Meera Rao', 'Zoya Khan', 'Rohan Verma', 'Ananya Iyer', 'Aarav Mehta',
   'Diya Sharma', 'Ishaan Gupta', 'Saanvi Joshi', 'Vihaan Singh', 'Tara Nair', 'Arjun Das',
 ];
-const COLORS = ['#FF8A3D', '#B794F6', '#6EE7B7', '#FFC857', '#8EA0FF'];
+const COLORS = ['#2563FF', '#0284C7', '#059669', '#4F46E5', '#7C3AED'];
 
 const KEYWORDS: [RegExp, RoleName[]][] = [
   [/web|site|app|dashboard|portal/i, ['Frontend', 'Backend']],
@@ -70,11 +70,11 @@ function person(role: string, id: string, index: number): Member {
 }
 
 const TERM_LABELS: [string, string, string][] = [
-  ['skill_cover', 'Skills', '#FF8A3D'],
-  ['embed_sim', 'Meaning match', '#B794F6'],
-  ['schedule_fit', 'Shared free time', '#6EE7B7'],
-  ['style_fit', 'Work style', '#FFC857'],
-  ['evidence', 'GitHub evidence', '#8EA0FF'],
+  ['skill_cover', 'Skills', '#2563FF'],
+  ['embed_sim', 'Meaning match', '#818CF8'],
+  ['schedule_fit', 'Shared free time', '#10B981'],
+  ['style_fit', 'Work style', '#38BDF8'],
+  ['evidence', 'GitHub evidence', '#60A5FA'],
 ];
 
 interface ApiResponse {

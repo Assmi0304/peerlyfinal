@@ -16,6 +16,8 @@ export default defineConfig(() => {
         output: {
           manualChunks: {
             'react-vendor': ['react', 'react-dom', 'react-router'],
+            'motion-vendor': ['motion'],
+            'three-vendor': ['three'],
           },
         },
       },
