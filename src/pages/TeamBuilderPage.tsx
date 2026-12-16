@@ -50,7 +50,7 @@ export function TeamBuilderPage() {
 
       {step === 'idea' && (
         <section aria-labelledby="idea-h">
-          <h1 id="idea-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">What do you want to <span className="font-brand font-normal text-brand-light">build?</span></h1>
+          <h1 id="idea-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">What do you want to <span className="hl">build?</span></h1>
           <label htmlFor="idea" className="mt-8 block font-semibold">Your project idea</label>
           <textarea
             id="idea"
@@ -72,7 +72,7 @@ export function TeamBuilderPage() {
 
       {step === 'roles' && (
         <section aria-labelledby="roles-h">
-          <h1 id="roles-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Who do you <span className="font-brand font-normal text-brand-light">need?</span></h1>
+          <h1 id="roles-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Who do you <span className="hl">need?</span></h1>
           <p className="mt-4 max-w-xl text-soft">Pick 2 to 6 roles. We suggested a few from your idea.</p>
           <div className="mt-6 flex flex-wrap gap-3" role="group" aria-label="Roles">
             {ROLE_OPTIONS.map((role) => {
@@ -102,22 +102,25 @@ export function TeamBuilderPage() {
 
       {step === 'result' && result && (
         <section aria-labelledby="res-h">
-          <h1 id="res-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Your <span className="font-brand font-normal text-brand-light">best team</span></h1>
+          <h1 id="res-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Your <span className="hl">best team</span></h1>
           <p className="card mt-6 p-4 text-soft"><span className="font-semibold">Idea:</span> {idea}</p>
 
           <div className="mt-8 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-            <div className="card p-6 sm:p-8">
+            <div className="card panel-main p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-2xl font-bold">Best match</h2>
                 <span className="rounded-full bg-[#10B981]/15 px-4 py-2 font-semibold text-ok">{Math.round(result.score * 100)}% fit</span>
               </div>
               <ul className="mt-6 space-y-3">
                 {result.members.map((m) => (
-                  <li key={m.role} className="flex items-center gap-4 rounded-2xl border border-line bg-surface-2 p-4">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold text-white" style={{ background: m.color }}>{m.initials}</span>
+                  <li key={m.role} className="member-row flex items-center gap-4 rounded-2xl p-4">
+                    <span className={`avatar tone-${m.tone} flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold`}>{m.initials}</span>
                     <div>
                       <p className="font-semibold">{m.name}</p>
                       <p className="text-sm text-soft">{m.role}</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {m.skills.map((k) => <span key={k} className="chip !py-0.5 !text-xs">{k}</span>)}
+                      </div>
                     </div>
                   </li>
                 ))}
@@ -125,18 +128,18 @@ export function TeamBuilderPage() {
             </div>
 
             <div className="space-y-5">
-              <div className="card p-6">
+              <div className="card panel-ink p-6">
                 <p className="eyebrow">Why this team</p>
                 <div className="mt-4 space-y-4">
                   {result.breakdown.map((b) => (
                     <div key={b.label}>
                       <div className="flex justify-between text-sm"><span>{b.label}</span><span>{Math.round(b.value * 100)}%</span></div>
-                      <div className="mt-1 h-2 rounded-full bg-track"><div className="h-2 rounded-full" style={{ width: `${Math.round(b.value * 100)}%`, background: b.color }} /></div>
+                      <div className="mt-1 h-2 rounded-full bg-track"><div className={`h-2 rounded-full fill-${b.tone}`} style={{ width: `${Math.round(b.value * 100)}%` }} /></div>
                     </div>
                   ))}
                 </div>
               </div>
-              <ul className="card space-y-2 p-5 text-sm leading-relaxed">
+              <ul className="note space-y-2 text-sm leading-relaxed">
                 {result.reasons.map((r) => <li key={r}>• {r}</li>)}
               </ul>
             </div>

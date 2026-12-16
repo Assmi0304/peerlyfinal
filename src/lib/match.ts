@@ -17,13 +17,14 @@ export interface Member {
   role: string;
   name: string;
   initials: string;
-  color: string;
+  tone: number;
+  skills: string[];
 }
 
 export interface TeamResult {
   members: Member[];
   score: number;
-  breakdown: { label: string; value: number; color: string }[];
+  breakdown: { label: string; value: number; tone: number }[];
   reasons: string[];
   isDemo: boolean;
 }
@@ -32,7 +33,18 @@ const NAMES = [
   'Kabir Shah', 'Meera Rao', 'Zoya Khan', 'Rohan Verma', 'Ananya Iyer', 'Aarav Mehta',
   'Diya Sharma', 'Ishaan Gupta', 'Saanvi Joshi', 'Vihaan Singh', 'Tara Nair', 'Arjun Das',
 ];
-const COLORS = ['#2563FF', '#0284C7', '#059669', '#4F46E5', '#7C3AED'];
+const ROLE_SKILLS: Record<string, string[]> = {
+  Frontend: ['React', 'CSS', 'TypeScript'],
+  Backend: ['FastAPI', 'SQL'],
+  'ML engineer': ['Python', 'ML'],
+  'NLP engineer': ['NLP', 'ML'],
+  'Data analyst': ['Data', 'SQL'],
+  Designer: ['UX', 'Figma'],
+  DevOps: ['Deploy', 'Python'],
+  'Mobile dev': ['Mobile', 'TypeScript'],
+  'Embedded dev': ['Sensors', 'Python'],
+  'Project lead': ['Planning', 'Writing'],
+};
 
 const KEYWORDS: [RegExp, RoleName[]][] = [
   [/web|site|app|dashboard|portal/i, ['Frontend', 'Backend']],
@@ -65,16 +77,17 @@ function person(role: string, id: string, index: number): Member {
     role,
     name,
     initials: name.split(' ').map((p) => p[0]).join(''),
-    color: COLORS[index % COLORS.length],
+    tone: index % 5,
+    skills: ROLE_SKILLS[role] ?? [],
   };
 }
 
-const TERM_LABELS: [string, string, string][] = [
-  ['skill_cover', 'Skills', '#2563FF'],
-  ['embed_sim', 'Meaning match', '#818CF8'],
-  ['schedule_fit', 'Shared free time', '#10B981'],
-  ['style_fit', 'Work style', '#38BDF8'],
-  ['evidence', 'GitHub evidence', '#60A5FA'],
+const TERM_LABELS: [string, string, number][] = [
+  ['skill_cover', 'Skills', 0],
+  ['embed_sim', 'Meaning match', 1],
+  ['schedule_fit', 'Shared free time', 2],
+  ['style_fit', 'Work style', 3],
+  ['evidence', 'GitHub evidence', 4],
 ];
 
 interface ApiResponse {
@@ -89,9 +102,9 @@ export function fromApi(data: ApiResponse): TeamResult {
   return {
     members: data.members.map((m, i) => person(m.role, m.student_id, i)),
     score: data.score,
-    breakdown: TERM_LABELS.filter(([key]) => key in data.breakdown).map(([key, label, color]) => ({
+    breakdown: TERM_LABELS.filter(([key]) => key in data.breakdown).map(([key, label, tone]) => ({
       label,
-      color,
+      tone,
       value: data.breakdown[key],
     })),
     reasons: data.reasons,

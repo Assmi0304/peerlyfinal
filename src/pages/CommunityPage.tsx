@@ -33,7 +33,7 @@ export function CommunityPage() {
     e.preventDefault();
     const body = text.trim();
     if (!body) return;
-    save([{ id: `u${Date.now()}`, author: 'You', tag, text: body, likes: 0, comments: 0, color: '#2563FF', when: 'Just now' }, ...posts]);
+    save([{ id: `u${Date.now()}`, author: 'You', tag, text: body, likes: 0, comments: 0, tone: 3, when: 'Just now' }, ...posts]);
     setText('');
   }
 
@@ -46,7 +46,7 @@ export function CommunityPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 pt-8 sm:px-10">
       <p className="eyebrow">Open to everyone</p>
-      <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">The <span className="font-brand font-normal text-brand-light">community</span> board</h1>
+      <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">The <span className="hl">community</span> board</h1>
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[2fr_1fr]">
         <div className="space-y-4">
@@ -80,7 +80,7 @@ export function CommunityPage() {
           {shown.map((p) => (
             <article key={p.id} className="card p-5">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full font-bold text-white" style={{ background: p.color }}>{p.author[0]}</span>
+                <span className={`avatar tone-${p.tone} flex h-10 w-10 items-center justify-center rounded-full font-bold`}>{p.author[0]}</span>
                 <div className="flex-1">
                   <p className="font-semibold">{p.author}</p>
                   <p className="text-sm text-dim">{p.when}</p>
@@ -98,8 +98,8 @@ export function CommunityPage() {
         </div>
 
         <aside className="space-y-4">
-          <div className="card p-5"><p className="font-brand text-xl leading-snug text-brand-light">Be kind. Help first, flex second.</p></div>
-          <div className="card p-6">
+          <div className="note"><p className="note-text">Be kind. Help first, flex second.</p></div>
+          <div className="card panel-ink p-6">
             <h2 className="text-xl font-semibold">Need a team?</h2>
             <p className="mt-2 text-sm leading-relaxed text-soft">Describe your idea and Peerly picks the people.</p>
             <Link to="/team-builder" className="btn btn-primary mt-4">Build a team</Link>

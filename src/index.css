@@ -105,3 +105,81 @@ h1, h2, h3, h4 { text-wrap: balance; }
   0%, 100% { transform: translate3d(0, 0, 0) rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz)); }
   50% { transform: translate3d(0, -22px, 36px) rotateX(calc(var(--rx) + 12deg)) rotateY(calc(var(--ry) - 16deg)) rotateZ(calc(var(--rz) + 6deg)); }
 }
+
+/* ---------- Shared pieces that change with the look ---------- */
+:root, :root[data-theme="dark"] {
+  --t0: #2563FF; --t1: #7C3AED; --t2: #059669; --t3: #0284C7; --t4: #4F46E5; --on-tone: #FFFFFF;
+}
+:root[data-theme="cream"] {
+  --t0: #FF8A3D; --t1: #B794F6; --t2: #6EE7B7; --t3: #FFC857; --t4: #8EA0FF; --on-tone: #1B1426;
+}
+.avatar { color: var(--on-tone); background: var(--t0); }
+.tone-0 { background: var(--t0); } .tone-1 { background: var(--t1); } .tone-2 { background: var(--t2); }
+.tone-3 { background: var(--t3); } .tone-4 { background: var(--t4); }
+.fill-0 { background: var(--t0); } .fill-1 { background: var(--t1); } .fill-2 { background: var(--t2); }
+.fill-3 { background: var(--t3); } .fill-4 { background: var(--t4); }
+
+.only-cream { display: none; }
+:root[data-theme="cream"] .only-cream { display: block; }
+:root[data-theme="cream"] .only-dark { display: none; }
+.only-cream-inline { display: none; }
+:root[data-theme="cream"] .only-cream-inline { display: inline; }
+
+/* Heading highlight: blue italic serif in dark, golden marker in cream */
+.hl { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 400; color: var(--brand-light); }
+:root[data-theme="cream"] .hl {
+  font-family: inherit; font-style: normal; font-weight: inherit; color: inherit;
+  background: linear-gradient(transparent 58%, #FFC857 58%, #FFC857 92%, transparent 92%); padding: 0 6px;
+}
+
+/* Cream look: Bricolage headings, Inter body, handwritten accents */
+:root[data-theme="cream"] body { font-family: 'Inter', system-ui, sans-serif; }
+:root[data-theme="cream"] h1, :root[data-theme="cream"] h2, :root[data-theme="cream"] h3 {
+  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em;
+}
+:root[data-theme="cream"] .eyebrow {
+  font-family: 'Caveat', cursive; font-size: 26px; letter-spacing: 0; text-transform: none; font-weight: 600; color: #E8691B;
+}
+:root[data-theme="cream"] .btn { border-radius: 999px; }
+:root[data-theme="cream"] .chip { background: #FFF1D0; border-color: transparent; color: #1B1426; }
+:root[data-theme="cream"] .chip[aria-pressed="true"] { background: #1B1426; color: #FFF8E7; }
+:root[data-theme="cream"] .hero-title { font-size: clamp(56px, 9vw, 88px); line-height: .95; }
+:root[data-theme="cream"] .nav-link-active { background: #1B1426; color: #FFF8E7; }
+
+/* Ink panels: dark block with light text inside, in both looks */
+.panel-ink { }
+:root[data-theme="cream"] .panel-ink {
+  --fg: #FFF8E7; --soft: rgba(255, 248, 231, .8); --dim: rgba(255, 248, 231, .6); --track: rgba(255, 255, 255, .15);
+  --surface: rgba(255, 255, 255, .06); --line: rgba(255, 255, 255, .15); --brand-light: #FFC857;
+  background: #1B1426; color: var(--fg); border-color: transparent; border-radius: 28px; box-shadow: none;
+}
+:root[data-theme="cream"] .panel-ink .eyebrow { color: #FFC857; }
+:root[data-theme="cream"] .panel-main { background: #FFC857; border-color: transparent; border-radius: 28px; box-shadow: none; }
+.member-row { background: var(--surface-2); border: 1px solid var(--line); }
+:root[data-theme="cream"] .member-row { background: #fff; border-color: transparent; }
+
+/* Sticky note (cream) / plain card (dark) */
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+.note-text { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 20px; line-height: 1.3; color: var(--brand-light); margin: 0; }
+:root[data-theme="cream"] .note {
+  background: #FFC857; border-color: transparent; border-radius: 4px; transform: rotate(2deg);
+  box-shadow: 0 10px 24px rgba(27, 20, 38, .14); color: #1B1426;
+}
+:root[data-theme="cream"] ul.note { background: #FFF1D0; transform: rotate(-1deg); border-radius: 20px; box-shadow: none; }
+:root[data-theme="cream"] .note-text { font-family: 'Caveat', cursive; font-style: normal; font-size: 28px; color: #1B1426; }
+
+/* Step cards: pastel blocks in cream */
+.step-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
+:root[data-theme="cream"] .step-card { border-color: transparent; border-radius: 24px; padding: 28px; color: #1B1426; }
+:root[data-theme="cream"] .step-card:nth-child(1) { background: #B794F6; }
+:root[data-theme="cream"] .step-card:nth-child(2) { background: #FFC857; }
+:root[data-theme="cream"] .step-card:nth-child(3) { background: #6EE7B7; }
+:root[data-theme="cream"] .step-card * { color: #1B1426; }
+:root[data-theme="cream"] .step-num { font-size: 56px; font-weight: 800; font-family: 'Bricolage Grotesque', sans-serif; }
+
+/* Cream hero art: orbiting people around a match card, with clay shapes */
+.orbit { position: absolute; border-radius: 50%; border: 2px dashed rgba(27, 20, 38, .22); animation: spin 40s linear infinite; }
+.orbit .av { position: absolute; width: 44px; height: 44px; margin: -22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: #1B1426; box-shadow: 0 10px 20px rgba(27, 20, 38, .18), inset 4px 4px 8px rgba(255, 255, 255, .5); animation: unspin 40s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes unspin { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .orbit, .orbit .av { animation: none; } }
