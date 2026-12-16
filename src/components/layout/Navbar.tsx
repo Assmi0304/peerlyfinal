@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Menu, X, Play, Sparkles, Bell, LogOut, User, Settings, ChevronDown } from 'lucide-react';
+import { Menu, X, Play, Sparkles, LogOut, User, Settings, ChevronDown } from 'lucide-react';
 import { PeerlyLogo } from '../branding/PeerlyLogo';
 import { Button } from '../ui/Button';
 import { Avatar } from '../ui/Avatar';
@@ -27,16 +27,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const navLinks: { label: string; path: AppRoute; protected?: boolean }[] = [
     { label: 'Home', path: '/' },
-    { label: 'Dashboard', path: '/dashboard', protected: true },
-    { label: 'Discover', path: '/discover', protected: true },
-    { label: 'Posts', path: '/posts', protected: true },
-    { label: 'Matches', path: '/matches', protected: true },
-    { label: 'Teams', path: '/teams', protected: true },
-    { label: 'Messages', path: '/messages', protected: true },
-    { label: 'Hubs', path: '/chatrooms', protected: true },
-    { label: 'Ranks', path: '/leaderboard', protected: true },
+    { label: 'Team Builder', path: '/team-builder', protected: true },
+    { label: 'Team Room', path: '/teams', protected: true },
+    { label: 'Community', path: '/community' },
     { label: 'Pilot', path: '/pilot' },
-    { label: 'About', path: '/about' },
+    { label: 'Faculty', path: '/faculty' },
   ];
 
   // Close user dropdown on Escape or outside click
@@ -138,11 +133,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="hidden md:flex xl:hidden items-center gap-5 text-[12px] font-medium tracking-wide uppercase text-[#A7ADB5]">
             {[
               { label: 'Home', path: '/' as AppRoute },
-              { label: 'Dashboard', path: '/dashboard' as AppRoute },
-              { label: 'Discover', path: '/discover' as AppRoute },
-              { label: 'Posts', path: '/posts' as AppRoute },
-              { label: 'Matches', path: '/matches' as AppRoute },
-              { label: 'Teams', path: '/teams' as AppRoute },
+              { label: 'Builder', path: '/team-builder' as AppRoute },
+              { label: 'Room', path: '/teams' as AppRoute },
+              { label: 'Community', path: '/community' as AppRoute },
             ].map((link) => {
               const isActive = currentPath === link.path;
               return (
@@ -166,23 +159,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right: Actions */}
         <div className="hidden md:flex items-center gap-4 lg:gap-5">
-          {/* Notification Shortcut */}
-          {isAuthenticated && (
-            <button
-              type="button"
-              onClick={() => handleNavClick('/notifications')}
-              className={cn(
-                'p-2 rounded-full border border-[#1A1F26] bg-[#11151A]/80 transition-colors relative cursor-pointer',
-                focusRingClass,
-                currentPath === '/notifications' ? 'text-white border-[#2563FF]' : 'text-[#A7ADB5] hover:text-white'
-              )}
-              title="Notifications"
-              aria-label="Notifications"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#2563FF]" aria-hidden="true" />
-            </button>
-          )}
 
           {onReplayIntro && (
             <button
@@ -328,20 +304,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Mobile Menu Toggle Button */}
         <div className="flex md:hidden items-center gap-2">
-          {isAuthenticated && (
-            <button
-              type="button"
-              onClick={() => handleNavClick('/notifications')}
-              aria-label="Notifications"
-              className={cn(
-                'p-2 rounded-full text-[#A7ADB5] hover:text-white border border-[#1A1F26] transition-colors cursor-pointer relative',
-                focusRingClass
-              )}
-            >
-              <Bell size={18} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#2563FF]" aria-hidden="true" />
-            </button>
-          )}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -442,9 +404,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   variant="primary"
                   size="md"
                   className="w-full justify-center"
-                  onClick={() => handleNavClick('/dashboard')}
+                  onClick={() => handleNavClick('/team-builder')}
                 >
-                  Go to Dashboard
+                  Build a team
                 </Button>
               </>
             ) : (

@@ -419,6 +419,8 @@ export type AppRoute =
   | '/discover'
   | '/profile'
   | '/posts'
+  | '/community'
+  | '/faculty'
   | '/matches'
   | '/connections'
   | '/messages'

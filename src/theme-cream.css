@@ -1,0 +1,60 @@
+/*
+  Peerly 2027 look: warm cream paper, sunrise orange, ink text.
+  The app was first built dark, so this layer re-maps its colour classes in one place.
+  Exact token match ([class~=...]) keeps hover:/focus: variants untouched.
+  Unlayered rules beat Tailwind's utilities layer, so no !important is needed.
+*/
+:root {
+  --color-black: #FFF8E7;
+  --color-dark: #FFF8E7;
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #FFF1D0;
+  --color-border: rgba(27, 20, 38, 0.14);
+  --color-border-subtle: rgba(27, 20, 38, 0.08);
+  --color-text-primary: #1B1426;
+  --color-text-muted: #5A5266;
+  --color-text-dim: #6B6376;
+  --color-brand-blue: #FF8A3D;
+  --color-bright-blue: #C4500F;
+}
+
+body { background-color: #FFF8E7; color: #1B1426; }
+
+/* Page backgrounds */
+[class~="bg-[#03050A]"], [class~="bg-[#000000]"], [class~="bg-[#080A0C]"], [class~="bg-[#080B11]"],
+[class~="bg-[#03050A]/94"], [class~="bg-black"] { background-color: #FFF8E7; }
+
+/* Cards and surfaces */
+[class~="bg-[#0B0D10]"], [class~="bg-[#11151A]"], [class~="bg-[#0F1318]"], [class~="bg-[#161B22]"],
+[class~="bg-[#141920]"], [class~="bg-[#0D121A]"], [class~="bg-[#11151A]/80"], [class~="bg-[#0B0D10]/80"] {
+  background-color: #FFFFFF;
+}
+
+/* Text */
+[class~="text-white"] { color: #1B1426; }
+[class~="text-[#A7ADB5]"], [class~="text-[#8E97A4]"], [class~="text-[#B4BCC8]"] { color: #5A5266; }
+[class~="text-[#E2E8F0]"] { color: #1B1426; }
+
+/* Borders */
+[class~="border-[#1A1F26]"], [class~="border-[#141920]"], [class~="border-[#1E2530]"], [class~="border-[#262D38]"] {
+  border-color: rgba(27, 20, 38, 0.14);
+}
+
+/* Brand blue becomes sunrise orange (darker orange for small text) */
+[class~="bg-[#2563FF]"] { background-color: #FF8A3D; }
+[class~="border-[#2563FF]"], [class~="border-[#3B82FF]"] { border-color: #FF8A3D; }
+[class~="text-[#2563FF]"], [class~="text-[#3B82FF]"], [class~="text-[#60A5FA]"], [class~="text-[#38BDF8]"] { color: #C4500F; }
+
+/* Headline font: Playfair for the brand, heavy sans for headings */
+h1, h2 { font-weight: 800; letter-spacing: -0.02em; }
+
+/* Peerly wordmark with a golden marker highlight */
+#peerly-brand-logo {
+  font-style: normal;
+  font-weight: 800;
+  color: #1B1426;
+}
+#peerly-brand-logo > span {
+  background: linear-gradient(transparent 62%, #FFC857 62%, #FFC857 90%, transparent 90%);
+  padding: 0 6px;
+}

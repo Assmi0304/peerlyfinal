@@ -129,8 +129,8 @@ export const CampusConstellationCanvas: React.FC = () => {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x03050a);
-    scene.fog = new THREE.FogExp2(0x03050a, 0.062);
+    scene.background = new THREE.Color(0xfff8e7);
+    scene.fog = new THREE.FogExp2(0xfff8e7, 0.062);
 
     const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 60);
     camera.position.set(0, 0.4, 8.6);
@@ -142,25 +142,25 @@ export const CampusConstellationCanvas: React.FC = () => {
     roomEnv.dispose();
 
     // Studio architecture lighting
-    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x050814, 0.72);
+    const hemiLight = new THREE.HemisphereLight(0xfff1d0, 0xe9d9b8, 0.72);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.35);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
     keyLight.position.set(5, 8, 6);
     scene.add(keyLight);
 
-    const cobaltAccent = new THREE.PointLight(0x2563ff, 3.2, 24);
+    const cobaltAccent = new THREE.PointLight(0xff8a3d, 3.2, 24);
     cobaltAccent.position.set(3.0, 1.4, 2.5);
     scene.add(cobaltAccent);
 
-    const emeraldAccent = new THREE.PointLight(0x10b981, 1.4, 18);
+    const emeraldAccent = new THREE.PointLight(0x6ee7b7, 1.4, 18);
     emeraldAccent.position.set(-4.2, -1.8, 0.8);
     scene.add(emeraldAccent);
 
     const disposables: Array<{ dispose: () => void }> = [];
 
     // 1. Grounded Engineering Blueprint Floor Grid (signals software/architecture workspace, not space)
-    const blueprintGrid = new THREE.GridHelper(34, 34, 0x2563ff, 0x111a2e);
+    const blueprintGrid = new THREE.GridHelper(34, 34, 0xff8a3d, 0xe6d3a8);
     blueprintGrid.position.set(0, -3.5, -3.5);
     const gridMaterials = Array.isArray(blueprintGrid.material)
       ? blueprintGrid.material
@@ -191,7 +191,7 @@ export const CampusConstellationCanvas: React.FC = () => {
     // Collaborative round table plinth
     const plinthGeo = new THREE.CylinderGeometry(1.75, 1.9, 0.14, 48);
     const plinthMat = new THREE.MeshStandardMaterial({
-      color: 0x0b1220,
+      color: 0x1b1426,
       metalness: 0.75,
       roughness: 0.28,
       envMapIntensity: 1.2,
@@ -204,8 +204,8 @@ export const CampusConstellationCanvas: React.FC = () => {
     // Glowing architectural table rim
     const tableRimGeo = new THREE.TorusGeometry(1.78, 0.016, 12, 72);
     const tableRimMat = new THREE.MeshStandardMaterial({
-      color: 0x3b82f6,
-      emissive: 0x2563ff,
+      color: 0xffc857,
+      emissive: 0xff8a3d,
       emissiveIntensity: 0.55,
       metalness: 0.85,
       roughness: 0.2,
@@ -223,10 +223,10 @@ export const CampusConstellationCanvas: React.FC = () => {
     const stackSlabGeo = new THREE.BoxGeometry(1.22, 0.075, 0.84);
     const stackEdgesGeo = new THREE.EdgesGeometry(stackSlabGeo);
     const stackLayersMeta = [
-      { y: -0.12, color: 0x1e3a8a, edgeColor: 0x3b82f6 }, // Infra / DB
-      { y: 0.14, color: 0x1d4ed8, edgeColor: 0x60a5fa },  // API / Services
-      { y: 0.40, color: 0x0f766e, edgeColor: 0x34d399 },  // AI / Match Engine
-      { y: 0.66, color: 0x0284c7, edgeColor: 0x38bdf8 },  // Product UI Layer
+      { y: -0.12, color: 0xe8691b, edgeColor: 0xffc857 }, // Infra / DB
+      { y: 0.14, color: 0xff8a3d, edgeColor: 0xffc857 },  // API / Services
+      { y: 0.40, color: 0x4fcf9f, edgeColor: 0x2fb887 },  // AI / Match Engine
+      { y: 0.66, color: 0xb794f6, edgeColor: 0x8f63db },  // Product UI Layer
     ];
     disposables.push(stackSlabGeo, stackEdgesGeo);
 
@@ -265,10 +265,10 @@ export const CampusConstellationCanvas: React.FC = () => {
     disposables.push(headGeo, torsoGeo, baseRingGeo);
 
     const peerRoles = [
-      { angle: 0.35, color: 0x2563ff, emissive: 0x1d4ed8 },   // Backend Lead
-      { angle: 1.92, color: 0x38bdf8, emissive: 0x0284c7 },   // Frontend Lead
-      { angle: 3.49, color: 0x10b981, emissive: 0x059669 },   // ML Engineer
-      { angle: 5.06, color: 0x818cf8, emissive: 0x4f46e5 },   // Product Designer
+      { angle: 0.35, color: 0xff8a3d, emissive: 0xff8a3d },   // Backend Lead
+      { angle: 1.92, color: 0x8f63db, emissive: 0xb794f6 },   // Frontend Lead
+      { angle: 3.49, color: 0x6ee7b7, emissive: 0x2fb887 },   // ML Engineer
+      { angle: 5.06, color: 0xb794f6, emissive: 0x8f63db },   // Product Designer
     ];
 
     const peerPositions: THREE.Vector3[] = [];
@@ -313,8 +313,8 @@ export const CampusConstellationCanvas: React.FC = () => {
 
     // Curved Connection Bridges between teammates & into the central tech stack
     const bridgeArcMat = new THREE.MeshStandardMaterial({
-      color: 0x60a5fa,
-      emissive: 0x2563ff,
+      color: 0xffc857,
+      emissive: 0xff8a3d,
       emissiveIntensity: 0.5,
       transparent: true,
       opacity: 0.65,
@@ -351,8 +351,8 @@ export const CampusConstellationCanvas: React.FC = () => {
     // Glowing data/connection signal packets gliding along the collaboration arcs
     const packetGeo = new THREE.SphereGeometry(0.045, 12, 12);
     const packetMat = new THREE.MeshStandardMaterial({
-      color: 0xe0f2fe,
-      emissive: 0x60a5fa,
+      color: 0xffffff,
+      emissive: 0xffc857,
       emissiveIntensity: 1.4,
     });
     const packetInstanced = new THREE.InstancedMesh(packetGeo, packetMat, pulseTravelers.length);
@@ -365,7 +365,7 @@ export const CampusConstellationCanvas: React.FC = () => {
     const tileGeo = new THREE.BoxGeometry(0.52, 0.34, 0.035);
     const tileMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      emissive: 0x172554,
+      emissive: 0xffd9a8,
       emissiveIntensity: 0.38,
       metalness: 0.78,
       roughness: 0.26,
@@ -376,10 +376,10 @@ export const CampusConstellationCanvas: React.FC = () => {
     instancedTiles.frustumCulled = false;
 
     const tilePalette = [
-      new THREE.Color(0x1e3a8a),
-      new THREE.Color(0x2563ff),
-      new THREE.Color(0x0284c7),
-      new THREE.Color(0x1e293b),
+      new THREE.Color(0xe8691b),
+      new THREE.Color(0xff8a3d),
+      new THREE.Color(0xb794f6),
+      new THREE.Color(0xb794f6),
     ];
     for (let i = 0; i < TILE_COUNT; i++) {
       instancedTiles.setColorAt(i, tilePalette[i % tilePalette.length]);
@@ -399,7 +399,7 @@ export const CampusConstellationCanvas: React.FC = () => {
     lineGeo.setDrawRange(0, 0);
 
     const lineMat = new THREE.LineBasicMaterial({
-      color: 0x3b82f6,
+      color: 0xffc857,
       transparent: true,
       opacity: 0.22,
     });
@@ -658,17 +658,17 @@ export const CampusConstellationCanvas: React.FC = () => {
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#03050A]"
+      className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#FFF8E7]"
     >
       {!webglReady && (
         <div
-          className="absolute inset-0 bg-radial from-[#2563FF]/12 via-[#03050A] to-[#03050A]"
+          className="absolute inset-0 bg-radial from-[#FF8A3D]/20 via-[#FFF8E7] to-[#FFF8E7]"
           aria-hidden="true"
         />
       )}
       {/* Soft edge vignette so foreground copy stays high-contrast across scroll */}
       <div
-        className="absolute inset-0 bg-gradient-to-b from-[#03050A]/35 via-transparent to-[#03050A]/80 pointer-events-none"
+        className="absolute inset-0 bg-gradient-to-b from-[#FFF8E7]/35 via-transparent to-[#FFF8E7]/80 pointer-events-none"
         aria-hidden="true"
       />
     </div>

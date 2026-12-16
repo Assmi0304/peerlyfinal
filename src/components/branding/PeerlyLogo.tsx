@@ -32,7 +32,7 @@ export const PeerlyLogo: React.FC<PeerlyLogoProps> = ({
       onClick={onClick}
       id="peerly-brand-logo"
       className={cn(
-        'inline-flex items-center select-none font-brand font-normal text-[#2563FF] lowercase transition-colors',
+        'inline-flex items-center select-none font-brand font-normal text-[#1B1426] lowercase transition-colors',
         interactive && 'cursor-pointer hover:opacity-90',
         sizeStyles[variant] || sizeStyles.md,
         className
@@ -43,7 +43,7 @@ export const PeerlyLogo: React.FC<PeerlyLogoProps> = ({
         peerly
         {showDot && (
           <span 
-            className="inline-block w-1.5 h-1.5 rounded-full bg-[#2563FF] ml-1 self-center animate-pulse" 
+            className="inline-block w-1.5 h-1.5 rounded-full bg-[#FF8A3D] ml-1 self-center animate-pulse" 
             aria-hidden="true"
           />
         )}
