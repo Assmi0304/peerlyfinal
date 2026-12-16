@@ -51,6 +51,19 @@ describe('Peerly pages', () => {
   });
 });
 
+describe('theme switch', () => {
+  it('switches between the dark and cream looks and remembers the choice', async () => {
+    sessionStorage.setItem('peerly_intro_seen', 'true');
+    const user = userEvent.setup();
+    renderAt('/');
+    await user.click(screen.getByRole('button', { name: /switch to cream look/i }));
+    expect(document.documentElement.dataset.theme).toBe('cream');
+    expect(localStorage.getItem('peerly_theme')).toBe('cream');
+    await user.click(screen.getByRole('button', { name: /switch to dark look/i }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+});
+
 describe('match helpers', () => {
   it('suggests at least two roles', () => {
     expect(suggestRoles('something vague').length).toBeGreaterThanOrEqual(2);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router';
 import { Nav } from './components/Nav';
+import { ThemeProvider, useTheme } from './lib/theme';
 import { PeerlyIntro } from './components/branding/PeerlyIntro';
 import { HomePage } from './pages/HomePage';
 import { TeamBuilderPage } from './pages/TeamBuilderPage';
@@ -23,13 +24,14 @@ function NotFound() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-24 text-center">
       <h1 className="text-4xl font-bold">Page not found</h1>
-      <p className="mt-4 text-[#B4BCC8]">That page does not exist.</p>
+      <p className="mt-4 text-soft">That page does not exist.</p>
       <Link to="/" className="btn btn-primary mt-8">Back to home</Link>
     </div>
   );
 }
 
-export default function App() {
+function Shell() {
+  const { theme } = useTheme();
   const location = useLocation();
   const [showIntro, setShowIntro] = useState(() => shouldShowInitialIntro(location.pathname));
 
@@ -47,9 +49,9 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#03050A] text-white selection:bg-[#2563FF] selection:text-white">
-      {showIntro && <PeerlyIntro onComplete={finishIntro} />}
-      <div aria-hidden={showIntro} className={`flex flex-1 flex-col transition-opacity duration-200 ${showIntro ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
+    <div className="flex min-h-screen flex-col bg-base text-fg selection:bg-brand selection:text-white">
+      {showIntro && theme === 'dark' && <PeerlyIntro onComplete={finishIntro} />}
+      <div aria-hidden={showIntro && theme === 'dark'} className={`flex flex-1 flex-col transition-opacity duration-200 ${showIntro && theme === 'dark' ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
         <Nav onReplayIntro={() => setShowIntro(true)} />
         <main id="main" className="relative flex-1">
           <Routes>
@@ -59,10 +61,18 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
-        <footer className="relative z-10 border-t border-white/[0.08] px-6 py-8 text-center text-sm text-[#8E97A4]">
+        <footer className="relative z-10 border-t border-line px-6 py-8 text-center text-sm text-dim">
           Peerly · a final-year project for PSIT. Demo data. We never ask for your ERP password.
         </footer>
       </div>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <Shell />
+    </ThemeProvider>
   );
 }

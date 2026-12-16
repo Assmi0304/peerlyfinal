@@ -1,9 +1,10 @@
 import { Link, NavLink } from 'react-router';
 import { PeerlyLogo } from './branding/PeerlyLogo';
+import { useTheme } from '../lib/theme';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-2 text-[12px] font-medium uppercase tracking-wide transition-colors ${
-    isActive ? 'text-white font-semibold' : 'text-[#A7ADB5] hover:text-white'
+    isActive ? 'text-fg font-semibold' : 'text-soft hover:text-fg'
   }`;
 
 interface NavProps {
@@ -11,8 +12,9 @@ interface NavProps {
 }
 
 export function Nav({ onReplayIntro }: NavProps) {
+  const { theme, toggle } = useTheme();
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/[0.08] bg-[#03050A]/95">
+    <header className="sticky top-0 z-40 w-full border-b border-line bg-base/95">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-4 sm:px-10">
         <Link to="/" aria-label="Peerly home">
           <PeerlyLogo variant="default" />
@@ -22,11 +24,21 @@ export function Nav({ onReplayIntro }: NavProps) {
           <NavLink to="/community" className={linkClass}>Community</NavLink>
           <button
             type="button"
+            onClick={toggle}
+            aria-label={`Switch to ${theme === 'dark' ? 'cream' : 'dark'} look`}
+            className="rounded-full border border-line bg-surface/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-soft hover:border-brand hover:text-brand-light"
+          >
+            {theme === 'dark' ? 'Cream look' : 'Dark look'}
+          </button>
+          {theme === 'dark' && (
+          <button
+            type="button"
             onClick={onReplayIntro}
-            className="hidden rounded-full border border-[#1A1F26] bg-[#11151A]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-[#A7ADB5] hover:border-[#2563FF]/40 hover:text-[#60A5FA] sm:inline-flex"
+            className="hidden rounded-full border border-line bg-surface/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-soft hover:border-brand hover:text-brand-light sm:inline-flex"
           >
             Replay intro
           </button>
+          )}
         </nav>
       </div>
     </header>

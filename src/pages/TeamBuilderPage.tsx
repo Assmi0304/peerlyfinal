@@ -50,7 +50,7 @@ export function TeamBuilderPage() {
 
       {step === 'idea' && (
         <section aria-labelledby="idea-h">
-          <h1 id="idea-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">What do you want to <span className="font-brand font-normal text-[#60A5FA]">build?</span></h1>
+          <h1 id="idea-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">What do you want to <span className="font-brand font-normal text-brand-light">build?</span></h1>
           <label htmlFor="idea" className="mt-8 block font-semibold">Your project idea</label>
           <textarea
             id="idea"
@@ -59,11 +59,11 @@ export function TeamBuilderPage() {
             rows={4}
             maxLength={500}
             placeholder="Describe it in a sentence or two…"
-            className="card mt-2 w-full resize-none p-5 text-lg text-white placeholder:text-[#8E97A4]"
+            className="card mt-2 w-full resize-none p-5 text-lg text-fg placeholder:text-dim"
           />
           <div className="mt-4 flex flex-wrap gap-2">
             {EXAMPLES.map((ex) => (
-              <button key={ex} type="button" className="chip cursor-pointer text-left hover:border-[#2563FF]" onClick={() => setIdea(ex)}>{ex}</button>
+              <button key={ex} type="button" className="chip cursor-pointer text-left hover:border-brand" onClick={() => setIdea(ex)}>{ex}</button>
             ))}
           </div>
           <button type="button" className="btn btn-primary mt-8" disabled={!ideaOk} onClick={toRoles}>Suggest roles →</button>
@@ -72,8 +72,8 @@ export function TeamBuilderPage() {
 
       {step === 'roles' && (
         <section aria-labelledby="roles-h">
-          <h1 id="roles-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Who do you <span className="font-brand font-normal text-[#60A5FA]">need?</span></h1>
-          <p className="mt-4 max-w-xl text-[#B4BCC8]">Pick 2 to 6 roles. We suggested a few from your idea.</p>
+          <h1 id="roles-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Who do you <span className="font-brand font-normal text-brand-light">need?</span></h1>
+          <p className="mt-4 max-w-xl text-soft">Pick 2 to 6 roles. We suggested a few from your idea.</p>
           <div className="mt-6 flex flex-wrap gap-3" role="group" aria-label="Roles">
             {ROLE_OPTIONS.map((role) => {
               const on = roles.includes(role);
@@ -90,7 +90,7 @@ export function TeamBuilderPage() {
               );
             })}
           </div>
-          {error && <p role="alert" className="mt-6 rounded-2xl border border-[#1A1F26] bg-[#11151A] p-4 text-[#60A5FA]">{error}</p>}
+          {error && <p role="alert" className="mt-6 rounded-2xl border border-line bg-surface p-4 text-brand-light">{error}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <button type="button" className="btn btn-line" onClick={() => setStep('idea')}>← Back</button>
             <button type="button" className="btn btn-primary" disabled={!rolesOk || loading} onClick={build}>
@@ -102,22 +102,22 @@ export function TeamBuilderPage() {
 
       {step === 'result' && result && (
         <section aria-labelledby="res-h">
-          <h1 id="res-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Your <span className="font-brand font-normal text-[#60A5FA]">best team</span></h1>
-          <p className="card mt-6 p-4 text-[#B4BCC8]"><span className="font-semibold">Idea:</span> {idea}</p>
+          <h1 id="res-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Your <span className="font-brand font-normal text-brand-light">best team</span></h1>
+          <p className="card mt-6 p-4 text-soft"><span className="font-semibold">Idea:</span> {idea}</p>
 
           <div className="mt-8 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
             <div className="card p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-2xl font-bold">Best match</h2>
-                <span className="rounded-full bg-[#10B981]/15 px-4 py-2 font-semibold text-[#10B981]">{Math.round(result.score * 100)}% fit</span>
+                <span className="rounded-full bg-[#10B981]/15 px-4 py-2 font-semibold text-ok">{Math.round(result.score * 100)}% fit</span>
               </div>
               <ul className="mt-6 space-y-3">
                 {result.members.map((m) => (
-                  <li key={m.role} className="flex items-center gap-4 rounded-2xl border border-[#1A1F26] bg-[#0B0D10] p-4">
+                  <li key={m.role} className="flex items-center gap-4 rounded-2xl border border-line bg-surface-2 p-4">
                     <span className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold text-white" style={{ background: m.color }}>{m.initials}</span>
                     <div>
                       <p className="font-semibold">{m.name}</p>
-                      <p className="text-sm text-[#B4BCC8]">{m.role}</p>
+                      <p className="text-sm text-soft">{m.role}</p>
                     </div>
                   </li>
                 ))}
@@ -131,7 +131,7 @@ export function TeamBuilderPage() {
                   {result.breakdown.map((b) => (
                     <div key={b.label}>
                       <div className="flex justify-between text-sm"><span>{b.label}</span><span>{Math.round(b.value * 100)}%</span></div>
-                      <div className="mt-1 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full" style={{ width: `${Math.round(b.value * 100)}%`, background: b.color }} /></div>
+                      <div className="mt-1 h-2 rounded-full bg-track"><div className="h-2 rounded-full" style={{ width: `${Math.round(b.value * 100)}%`, background: b.color }} /></div>
                     </div>
                   ))}
                 </div>
@@ -142,7 +142,7 @@ export function TeamBuilderPage() {
             </div>
           </div>
 
-          {result.isDemo && <p className="mt-6 text-sm text-[#B4BCC8]">Demo data: these are example students, not real people.</p>}
+          {result.isDemo && <p className="mt-6 text-sm text-soft">Demo data: these are example students, not real people.</p>}
           <button type="button" className="btn btn-line mt-6" onClick={() => { setStep('idea'); setResult(null); }}>Start over</button>
         </section>
       )}
