@@ -51,6 +51,17 @@ describe('Peerly pages', () => {
   });
 });
 
+describe('back button', () => {
+  it('is hidden on home and shown on other pages', () => {
+    sessionStorage.setItem('peerly_intro_seen', 'true');
+    const { unmount } = renderAt('/');
+    expect(screen.queryByRole('button', { name: /back/i })).not.toBeInTheDocument();
+    unmount();
+    renderAt('/community');
+    expect(screen.getByRole('button', { name: /back/i })).toBeInTheDocument();
+  });
+});
+
 describe('theme switch', () => {
   it('switches between the dark and cream looks and remembers the choice', async () => {
     sessionStorage.setItem('peerly_intro_seen', 'true');
