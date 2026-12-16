@@ -1,208 +1,111 @@
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
-import { Container } from '../components/ui/Container';
-import { Section } from '../components/ui/Section';
-import { Button } from '../components/ui/Button';
-import { AppRoute } from '../types';
-import { fadeUp, staggerContainer } from '../lib/utils/motion';
-import { CampusConstellationCanvas } from '../components/spatial/CampusConstellationCanvas';
-import { HeroEcosystem } from '../components/home/HeroEcosystem';
-import { ProductJourneySection } from '../components/home/ProductJourneySection';
-import { AIMatchShowcase } from '../components/home/AIMatchShowcase';
-import { LiveOpportunitiesSection } from '../components/home/LiveOpportunitiesSection';
-import { StudentIdentityGrid } from '../components/home/StudentIdentityGrid';
+import { Link } from 'react-router';
+import { Scene } from '../components/Scene';
 
-export interface HomePageProps {
-  onNavigate: (path: AppRoute) => void;
-}
+const STEPS = [
+  { n: '1', title: 'Describe your idea', text: 'Type it in plain words. Peerly suggests the roles it needs.', bg: 'bg-lilac' },
+  { n: '2', title: 'Check the roles', text: 'Add or remove roles until the team shape feels right.', bg: 'bg-golden' },
+  { n: '3', title: 'Meet your team', text: 'See the best team, its score, and the reasons behind it.', bg: 'bg-mint' },
+];
 
-export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
-  const shouldReduceMotion = useReducedMotion();
+const PREVIEW = [
+  { initials: 'K', name: 'Kabir', role: 'Frontend', color: '#FFC857' },
+  { initials: 'M', name: 'Meera', role: 'Backend', color: '#B794F6' },
+  { initials: 'Z', name: 'Zoya', role: 'Designer', color: '#6EE7B7' },
+];
 
+const BARS = [
+  { label: 'Skills', value: 100, color: '#FF8A3D' },
+  { label: 'Meaning', value: 79, color: '#B794F6' },
+  { label: 'Schedule', value: 92, color: '#6EE7B7' },
+  { label: 'Work style', value: 82, color: '#FFC857' },
+];
+
+export function HomePage() {
   return (
-    <div className="w-full relative overflow-x-hidden bg-[#03050A]" id="peerly-home-root">
-      {/* Real-Time Interactive 3D Moving Background */}
-      <CampusConstellationCanvas />
-
-      {/* Foreground Content Layer */}
-      <div className="relative z-10">
-        {/* 1. ASYMMETRIC SPLIT EDITORIAL HERO */}
-        <Section spacing="lg" className="pt-12 sm:pt-16 lg:pt-20 pb-16 sm:pb-24 min-h-[84vh] flex items-center">
-          <Container size="xl">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-              {/* Left: Editorial Proposition & Primary Action */}
-              <motion.div
-                variants={shouldReduceMotion ? undefined : staggerContainer(0.08, 0.02)}
-                initial="initial"
-                animate="animate"
-                className="lg:col-span-6 text-left space-y-6"
-              >
-                <motion.p
-                  variants={fadeUp}
-                  className="text-xs font-mono uppercase tracking-[0.18em] text-[#60A5FA]"
-                >
-                  Verified Campus Network · Roll-Number Authenticated
-                </motion.p>
-
-                <motion.h1
-                  variants={fadeUp}
-                  className="text-[42px] sm:text-[56px] xl:text-[68px] leading-[0.98] font-bold tracking-tight text-white"
-                >
-                  Find your people.
-                  <br />
-                  Build something{' '}
-                  <span className="font-brand font-normal text-[#60A5FA]">
-                    together.
-                  </span>
-                </motion.h1>
-
-                <motion.p
-                  variants={fadeUp}
-                  className="text-[#B4BCC8] text-base sm:text-lg max-w-xl leading-relaxed"
-                >
-                  Peerly connects college engineers, designers, and researchers through roll-verified identities, compatibility scoring, and project-driven team formation.
-                </motion.p>
-
-                <motion.div
-                  variants={fadeUp}
-                  className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1"
-                >
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    onClick={() => onNavigate('/signup')}
-                    icon={<ArrowRight className="w-4 h-4" />}
-                    iconPosition="right"
-                    className="w-full sm:w-auto whitespace-nowrap shadow-lg shadow-[#2563FF]/25"
-                    id="hero-cta-primary"
-                  >
-                    Find your people
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    onClick={() => onNavigate('/discover')}
-                    className="w-full sm:w-auto whitespace-nowrap bg-[#080B12]/90"
-                    id="hero-cta-secondary"
-                  >
-                    Explore Peerly
-                  </Button>
-                </motion.div>
-
-                {/* Unboxed Architectural Pillars */}
-                <motion.dl
-                  variants={fadeUp}
-                  className="pt-6 border-t border-white/[0.1] grid grid-cols-3 gap-4 text-xs"
-                >
-                  <div>
-                    <dt className="font-mono text-[#60A5FA] tabular-nums">01</dt>
-                    <dd className="text-[#E2E8F0] font-medium mt-1">Roll-verified peers</dd>
-                  </div>
-                  <div>
-                    <dt className="font-mono text-[#60A5FA] tabular-nums">02</dt>
-                    <dd className="text-[#E2E8F0] font-medium mt-1">Synergy scoring</dd>
-                  </div>
-                  <div>
-                    <dt className="font-mono text-[#60A5FA] tabular-nums">03</dt>
-                    <dd className="text-[#E2E8F0] font-medium mt-1">Squad chemistry</dd>
-                  </div>
-                </motion.dl>
-              </motion.div>
-
-              {/* Right: Live Interactive Product Console */}
-              <motion.div
-                initial={shouldReduceMotion ? undefined : { opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-                className="lg:col-span-6"
-              >
-                <HeroEcosystem onNavigate={onNavigate} />
-              </motion.div>
+    <main id="main">
+      <section className="relative mx-auto max-w-6xl px-6 pb-20 pt-8 sm:px-10">
+        <Scene />
+        <div className="relative grid items-center gap-10 lg:grid-cols-2">
+          <div>
+            <h1 className="font-display text-6xl leading-[0.95] sm:text-8xl">
+              Find your{' '}
+              <br />
+              people.
+            </h1>
+            <p className="font-display mt-4 text-3xl font-semibold sm:text-4xl">
+              Build something <span className="mark">bigger.</span>
+            </p>
+            <p className="mt-6 font-hand text-3xl text-sunrise-deep">your circle shouldn&apos;t limit you</p>
+            <p className="mt-4 max-w-md text-lg leading-relaxed text-muted">
+              Describe a project idea. Peerly picks a balanced team of classmates and shows why each person fits.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/team-builder" className="btn btn-dark">Build my team →</Link>
+              <a href="#how" className="btn btn-line">How it works</a>
             </div>
-          </Container>
-        </Section>
+          </div>
 
-        {/* 2. PRODUCT STORYTELLING: DISCOVER -> MATCH -> CONNECT -> BUILD */}
-        <Section spacing="lg" className="border-t border-white/[0.08] bg-[#05070D]/88">
-          <Container size="xl">
-            <ProductJourneySection onNavigate={onNavigate} />
-          </Container>
-        </Section>
-
-        {/* 3. AI MATCH ENGINE BENTO SHOWCASE (3D scene visible behind) */}
-        <Section spacing="lg" className="border-t border-white/[0.08]">
-          <Container size="xl">
-            <AIMatchShowcase onNavigate={onNavigate} />
-          </Container>
-        </Section>
-
-        {/* 4. LIVE COLLABORATION POSTS & FORMING SQUADS */}
-        <Section spacing="lg" className="border-t border-white/[0.08] bg-[#05070D]/88">
-          <Container size="xl">
-            <LiveOpportunitiesSection onNavigate={onNavigate} />
-          </Container>
-        </Section>
-
-        {/* 5. STUDENT IDENTITY & VERIFIED PEERS (3D scene visible behind) */}
-        <Section spacing="lg" className="border-t border-white/[0.08]">
-          <Container size="xl">
-            <StudentIdentityGrid onNavigate={onNavigate} />
-          </Container>
-        </Section>
-
-        {/* 6. EDITORIAL CLOSING CTA */}
-        <Section
-          spacing="xl"
-          className="border-t border-white/[0.08] bg-gradient-to-b from-[#05070D]/90 to-[#03050A] pb-24"
-        >
-          <Container size="md" className="text-center">
-            <motion.div
-              initial={shouldReduceMotion ? undefined : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-6"
-            >
-              <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#60A5FA]">
-                College-Exclusive Collaboration
-              </p>
-
-              <h2 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.04]">
-                Your next teammate is already on{' '}
-                <span className="font-brand font-normal text-[#60A5FA]">campus.</span>
-              </h2>
-
-              <p className="text-base sm:text-lg text-[#B4BCC8] max-w-xl mx-auto leading-relaxed">
-                Join your campus peer network, break project ideas into clear roles, and lock balanced hackathon squads with confidence.
-              </p>
-
-              <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  onClick={() => onNavigate('/signup')}
-                  icon={<ArrowRight className="w-4 h-4" />}
-                  iconPosition="right"
-                  className="w-full sm:w-auto whitespace-nowrap shadow-xl shadow-[#2563FF]/30"
-                  id="footer-cta-signup"
-                >
-                  Find your people
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => onNavigate('/discover')}
-                  className="w-full sm:w-auto whitespace-nowrap bg-[#080B12]/90"
-                  id="footer-cta-discover"
-                >
-                  Explore Directory
-                </Button>
+          <div className="relative hidden h-[420px] lg:block">
+            <div className="card absolute left-6 top-16 w-[340px] -rotate-3 p-6">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold">Study planner web app</span>
+                <span className="rounded-full bg-mint px-3 py-1 text-sm font-semibold">91% fit</span>
               </div>
-            </motion.div>
-          </Container>
-        </Section>
-      </div>
-    </div>
+              <ul className="mt-4 space-y-3">
+                {PREVIEW.map((p) => (
+                  <li key={p.name} className="flex items-center gap-3 text-sm">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full font-semibold" style={{ background: p.color }}>{p.initials}</span>
+                    <span className="flex-1">{p.name}, {p.role}</span>
+                    <span className="text-muted">100% skills</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-sm text-muted">Everyone shares free time. Work styles 82% alike.</p>
+            </div>
+            <div className="absolute bottom-6 right-4 w-52 rotate-3 bg-golden p-4 shadow-lg">
+              <p className="font-hand text-2xl leading-tight">Every match comes with reasons.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" className="mx-auto max-w-6xl px-6 py-16 sm:px-10">
+        <h2 className="font-display text-4xl sm:text-6xl">
+          How it works <span className="font-hand font-semibold text-sunrise-deep">three steps</span>
+        </h2>
+        <ol className="mt-10 grid gap-6 md:grid-cols-3">
+          {STEPS.map((s) => (
+            <li key={s.n} className={`${s.bg} rounded-3xl p-7`}>
+              <div className="font-display text-5xl">{s.n}</div>
+              <h3 className="font-display mt-2 text-2xl">{s.title}</h3>
+              <p className="mt-2 leading-relaxed">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 pb-20 pt-6 sm:px-10">
+        <div className="grid items-center gap-8 rounded-[28px] bg-ink p-8 text-cream sm:p-12 lg:grid-cols-2">
+          <div>
+            <p className="font-hand text-3xl text-golden">no mystery scores</p>
+            <h2 className="font-display mt-1 text-3xl leading-tight sm:text-4xl">
+              Fair, explainable, and built around real schedules.
+            </h2>
+            <p className="mt-4 leading-relaxed text-cream/80">
+              Skills, meaning, free time and work style each get their own bar. Your ERP password is never asked for.
+            </p>
+          </div>
+          <div className="space-y-4" role="list" aria-label="Example score breakdown">
+            {BARS.map((b) => (
+              <div key={b.label} role="listitem">
+                <div className="flex justify-between text-sm"><span>{b.label}</span><span>{b.value}%</span></div>
+                <div className="mt-1 h-2.5 rounded-full bg-white/15"><div className="h-2.5 rounded-full" style={{ width: `${b.value}%`, background: b.color }} /></div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="mt-4 text-sm text-muted">Preview with demo data. Names and scores are examples.</p>
+      </section>
+    </main>
   );
-};
+}

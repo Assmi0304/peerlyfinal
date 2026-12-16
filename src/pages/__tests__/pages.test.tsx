@@ -1,0 +1,59 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import App from '../../App';
+import { demoTeam, suggestRoles } from '../../lib/match';
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+describe('Peerly pages', () => {
+  it('renders the home hero with a way into the team builder', () => {
+    renderAt('/');
+    expect(screen.getByRole('heading', { level: 1, name: /find your people/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /build my team/i })).toHaveAttribute('href', '/team-builder');
+  });
+
+  it('walks idea, roles and result in the team builder', async () => {
+    const user = userEvent.setup();
+    renderAt('/team-builder');
+    const next = screen.getByRole('button', { name: /suggest roles/i });
+    expect(next).toBeDisabled();
+    await user.type(screen.getByLabelText(/your project idea/i), 'A study planner web app');
+    await user.click(next);
+    expect(screen.getByRole('heading', { name: /who do you need/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /find my team/i }));
+    expect(await screen.findByRole('heading', { name: /your best team/i })).toBeInTheDocument();
+    expect(screen.getByText(/example students/i)).toBeInTheDocument();
+  });
+
+  it('lets anyone publish a community post', async () => {
+    const user = userEvent.setup();
+    renderAt('/community');
+    await user.type(screen.getByLabelText(/write a post/i), 'Looking for a designer');
+    await user.click(screen.getByRole('button', { name: /^post$/i }));
+    expect(screen.getByText('Looking for a designer')).toBeInTheDocument();
+  });
+
+  it('shows a friendly page for unknown routes', () => {
+    renderAt('/nope');
+    expect(screen.getByRole('heading', { name: /page not found/i })).toBeInTheDocument();
+  });
+});
+
+describe('match helpers', () => {
+  it('suggests at least two roles', () => {
+    expect(suggestRoles('something vague').length).toBeGreaterThanOrEqual(2);
+  });
+  it('builds a demo team with one member per role', () => {
+    const t = demoTeam(['Frontend', 'Backend', 'Designer']);
+    expect(t.members.map((m) => m.role)).toEqual(['Frontend', 'Backend', 'Designer']);
+    expect(t.isDemo).toBe(true);
+  });
+});
