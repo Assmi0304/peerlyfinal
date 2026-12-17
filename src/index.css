@@ -1,71 +1,83 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --color-black: #03050A;
-    --color-dark: #080B11;
-    --color-surface: #0D121A;
-    --color-surface-hover: #141B26;
-    --color-border: #1C2330;
-    --color-border-subtle: #141923;
-    --color-text-primary: #FFFFFF;
-    --color-text-muted: #B4BCC8;
-    --color-text-dim: #8E97A4;
-    --color-brand-blue: #2563FF;
-    --color-bright-blue: #60A5FA;
-  }
-
-  body {
-    background-color: #03050A;
-    color: #FFFFFF;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
-
-  h1, h2, h3, h4 {
-    text-wrap: balance;
-  }
+/* Two looks, one switch. Colours come from these variables; data-theme on <html> picks the set. */
+:root, :root[data-theme="dark"] {
+  --bg: #03050A; --surface: #11151A; --surface-2: #0B0D10; --line: #1A1F26; --line-strong: #262D38;
+  --fg: #FFFFFF; --soft: #B4BCC8; --dim: #8E97A4; --track: rgba(255, 255, 255, .10);
+  --brand: #2563FF; --brand-hover: #3B82FF; --brand-light: #60A5FA; --on-brand: #FFFFFF;
+  --ok: #10B981; --glow: rgba(37, 99, 255, .25); --btn-line-bg: rgba(8, 11, 18, .9);
 }
+:root[data-theme="cream"] {
+  --bg: #FFF8E7; --surface: #FFFFFF; --surface-2: #FFF1D0; --line: rgba(27, 20, 38, .12); --line-strong: rgba(27, 20, 38, .3);
+  --fg: #1B1426; --soft: #5A5266; --dim: #6B6376; --track: rgba(27, 20, 38, .10);
+  --brand: #FF8A3D; --brand-hover: #FF9D5C; --brand-light: #C4500F; --on-brand: #1B1426;
+  --ok: #047857; --glow: rgba(255, 138, 61, .3); --btn-line-bg: transparent;
+}
+
+@theme inline {
+  --color-base: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-soft: var(--soft);
+  --color-dim: var(--dim);
+  --color-track: var(--track);
+  --color-brand: var(--brand);
+  --color-brand-light: var(--brand-light);
+  --color-ok: var(--ok);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 { text-wrap: balance; }
 
 .font-brand {
   font-family: 'Playfair Display', 'Caveat', Georgia, Cambria, 'Times New Roman', serif;
   font-style: italic;
 }
 
-.font-display {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 12px 24px; border-radius: 12px;
+    font-weight: 600; font-size: 15px; cursor: pointer; border: 1px solid transparent;
+    transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--brand); color: var(--on-brand); box-shadow: 0 10px 24px var(--glow); }
+  .btn-primary:hover { background: var(--brand-hover); }
+  .btn-line { background: var(--btn-line-bg); border-color: var(--line-strong); color: var(--fg); }
+  .btn-line:hover { border-color: var(--brand); }
+  .chip {
+    display: inline-flex; align-items: center; border-radius: 999px; padding: 6px 14px;
+    font-size: 13px; font-weight: 500; background: var(--surface); border: 1px solid var(--line); color: var(--soft);
+  }
+  .chip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
+  :root[data-theme="cream"] .card { box-shadow: 0 12px 30px rgba(27, 20, 38, .07); border-radius: 24px; }
+  .eyebrow { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--brand-light); }
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-/* Custom stroke drawing animation for handwritten SVG path */
 @keyframes strokeDraw {
-  0% {
-    stroke-dashoffset: 1000;
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
+  0% { stroke-dashoffset: 1000; opacity: 0; }
+  10% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
 }
-
-.animate-stroke-draw {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  animation: strokeDraw 2.8s cubic-bezier(0.35, 0, 0.25, 1) forwards;
-}
-
-/* Smooth scroll & accessibility */
-html {
-  scroll-behavior: smooth;
-}
+.animate-stroke-draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: strokeDraw 2.8s cubic-bezier(0.35, 0, 0.25, 1) forwards; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
@@ -75,3 +87,99 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/* Cream look: the wordmark becomes upright with a marker highlight, headings get heavier */
+:root[data-theme="cream"] #peerly-brand-logo { font-style: normal; font-weight: 800; color: #1B1426; }
+:root[data-theme="cream"] #peerly-brand-logo > span {
+  background: linear-gradient(transparent 62%, #FFC857 62%, #FFC857 90%, transparent 90%); padding: 0 6px;
+}
+:root[data-theme="cream"] h1, :root[data-theme="cream"] h2 { font-weight: 800; letter-spacing: -0.02em; }
+
+/* Calm clay shapes used behind the cream hero */
+.scene { position: absolute; inset: 0; perspective: 1100px; perspective-origin: 60% 40%; overflow: hidden; pointer-events: none; }
+.o { position: absolute; animation: drift 12s ease-in-out infinite; transform-style: preserve-3d; }
+.ball { border-radius: 50%; box-shadow: 0 30px 50px rgba(27,20,38,.18), inset -10px -14px 26px rgba(27,20,38,.2), inset 10px 12px 22px rgba(255,255,255,.55); }
+.pill { border-radius: 999px; box-shadow: 0 26px 44px rgba(27,20,38,.18), inset -8px -10px 22px rgba(27,20,38,.2), inset 8px 8px 18px rgba(255,255,255,.5); }
+.ring { border-radius: 50%; box-shadow: 0 26px 44px rgba(27,20,38,.18), inset -8px -10px 18px rgba(27,20,38,.22), inset 8px 8px 16px rgba(255,255,255,.5); }
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz)); }
+  50% { transform: translate3d(0, -22px, 36px) rotateX(calc(var(--rx) + 12deg)) rotateY(calc(var(--ry) - 16deg)) rotateZ(calc(var(--rz) + 6deg)); }
+}
+
+/* ---------- Shared pieces that change with the look ---------- */
+:root, :root[data-theme="dark"] {
+  --t0: #2563FF; --t1: #7C3AED; --t2: #059669; --t3: #0284C7; --t4: #4F46E5; --on-tone: #FFFFFF;
+}
+:root[data-theme="cream"] {
+  --t0: #FF8A3D; --t1: #B794F6; --t2: #6EE7B7; --t3: #FFC857; --t4: #8EA0FF; --on-tone: #1B1426;
+}
+.avatar { color: var(--on-tone); background: var(--t0); }
+.tone-0 { background: var(--t0); } .tone-1 { background: var(--t1); } .tone-2 { background: var(--t2); }
+.tone-3 { background: var(--t3); } .tone-4 { background: var(--t4); }
+.fill-0 { background: var(--t0); } .fill-1 { background: var(--t1); } .fill-2 { background: var(--t2); }
+.fill-3 { background: var(--t3); } .fill-4 { background: var(--t4); }
+
+.only-cream { display: none; }
+:root[data-theme="cream"] .only-cream { display: block; }
+:root[data-theme="cream"] .only-dark { display: none; }
+.only-cream-inline { display: none; }
+:root[data-theme="cream"] .only-cream-inline { display: inline; }
+
+/* Heading highlight: blue italic serif in dark, golden marker in cream */
+.hl { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 400; color: var(--brand-light); }
+:root[data-theme="cream"] .hl {
+  font-family: inherit; font-style: normal; font-weight: inherit; color: inherit;
+  background: linear-gradient(transparent 58%, #FFC857 58%, #FFC857 92%, transparent 92%); padding: 0 6px;
+}
+
+/* Cream look: Bricolage headings, Inter body, handwritten accents */
+:root[data-theme="cream"] body { font-family: 'Inter', system-ui, sans-serif; }
+:root[data-theme="cream"] h1, :root[data-theme="cream"] h2, :root[data-theme="cream"] h3 {
+  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em;
+}
+:root[data-theme="cream"] .eyebrow {
+  font-family: 'Caveat', cursive; font-size: 26px; letter-spacing: 0; text-transform: none; font-weight: 600; color: #E8691B;
+}
+:root[data-theme="cream"] .btn { border-radius: 999px; }
+:root[data-theme="cream"] .chip { background: #FFF1D0; border-color: transparent; color: #1B1426; }
+:root[data-theme="cream"] .chip[aria-pressed="true"] { background: #1B1426; color: #FFF8E7; }
+:root[data-theme="cream"] .hero-title { font-size: clamp(56px, 9vw, 88px); line-height: .95; }
+:root[data-theme="cream"] .nav-link-active { background: #1B1426; color: #FFF8E7; }
+
+/* Ink panels: dark block with light text inside, in both looks */
+.panel-ink { }
+:root[data-theme="cream"] .panel-ink {
+  --fg: #FFF8E7; --soft: rgba(255, 248, 231, .8); --dim: rgba(255, 248, 231, .6); --track: rgba(255, 255, 255, .15);
+  --surface: rgba(255, 255, 255, .06); --line: rgba(255, 255, 255, .15); --brand-light: #FFC857;
+  background: #1B1426; color: var(--fg); border-color: transparent; border-radius: 28px; box-shadow: none;
+}
+:root[data-theme="cream"] .panel-ink .eyebrow { color: #FFC857; }
+:root[data-theme="cream"] .panel-main { background: #FFC857; border-color: transparent; border-radius: 28px; box-shadow: none; }
+.member-row { background: var(--surface-2); border: 1px solid var(--line); }
+:root[data-theme="cream"] .member-row { background: #fff; border-color: transparent; }
+
+/* Sticky note (cream) / plain card (dark) */
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
+.note-text { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 20px; line-height: 1.3; color: var(--brand-light); margin: 0; }
+:root[data-theme="cream"] .note {
+  background: #FFC857; border-color: transparent; border-radius: 4px; transform: rotate(2deg);
+  box-shadow: 0 10px 24px rgba(27, 20, 38, .14); color: #1B1426;
+}
+:root[data-theme="cream"] ul.note { background: #FFF1D0; transform: rotate(-1deg); border-radius: 20px; box-shadow: none; }
+:root[data-theme="cream"] .note-text { font-family: 'Caveat', cursive; font-style: normal; font-size: 28px; color: #1B1426; }
+
+/* Step cards: pastel blocks in cream */
+.step-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
+:root[data-theme="cream"] .step-card { border-color: transparent; border-radius: 24px; padding: 28px; color: #1B1426; }
+:root[data-theme="cream"] .step-card:nth-child(1) { background: #B794F6; }
+:root[data-theme="cream"] .step-card:nth-child(2) { background: #FFC857; }
+:root[data-theme="cream"] .step-card:nth-child(3) { background: #6EE7B7; }
+:root[data-theme="cream"] .step-card * { color: #1B1426; }
+:root[data-theme="cream"] .step-num { font-size: 56px; font-weight: 800; font-family: 'Bricolage Grotesque', sans-serif; }
+
+/* Cream hero art: orbiting people around a match card, with clay shapes */
+.orbit { position: absolute; border-radius: 50%; border: 2px dashed rgba(27, 20, 38, .22); animation: spin 40s linear infinite; }
+.orbit .av { position: absolute; width: 44px; height: 44px; margin: -22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: #1B1426; box-shadow: 0 10px 20px rgba(27, 20, 38, .18), inset 4px 4px 8px rgba(255, 255, 255, .5); animation: unspin 40s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes unspin { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .orbit, .orbit .av { animation: none; } }

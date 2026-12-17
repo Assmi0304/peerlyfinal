@@ -9,10 +9,10 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "eslint . && tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/bricolage-grotesque": "^5.2.5",
     "@fontsource/caveat": "^5.2.6",
     "@fontsource/inter": "^5.2.6",
     "@fontsource/playfair-display": "^5.2.6",
@@ -29,7 +29,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",
-    "@playwright/test": "^1.52.0",
     "@tailwindcss/vite": "^4.1.14",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",

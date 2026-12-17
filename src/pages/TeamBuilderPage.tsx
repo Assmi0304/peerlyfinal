@@ -1,311 +1,166 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router';
-import { Sparkles, Check } from 'lucide-react';
-import { Container } from '../components/ui/Container';
-import { LoadingState } from '../components/ui/LoadingState';
-import { ErrorState } from '../components/ui/ErrorState';
-import { useToast } from '../components/ui/Toast';
-import { useCurrentStudent } from '../hooks/useCurrentStudent';
-import { ProjectIdeaBuilderCard } from '../components/dashboard/ProjectIdeaBuilderCard';
-import { RoleBreakdownStep } from '../components/team-builder/RoleBreakdownStep';
-import { TeamResultsStep } from '../components/team-builder/TeamResultsStep';
-import { ChemistryCheckStep } from '../components/team-builder/ChemistryCheckStep';
-import { ideaService } from '../services/ideaService';
-import { roleService } from '../services/roleService';
-import { teamMatchService } from '../services/teamMatchService';
-import { chemistryService } from '../services/chemistryService';
-import { teamService } from '../services/teamService';
-import { AppRoute, StudentProfile } from '../types';
-import {
-  ProjectIdea,
-  ProjectRole,
-  TeamChemistryReport,
-  TeamMatchStrategyId,
-  TeamSuggestion,
-} from '../types/teamBuilder';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { findTeam, ROLE_OPTIONS, suggestRoles, type TeamResult } from '../lib/match';
 
-type BuilderStep = 'idea' | 'roles' | 'results' | 'chemistry';
+type Step = 'idea' | 'roles' | 'result';
 
-interface TeamBuilderPageProps {
-  onNavigate?: (route: AppRoute) => void;
-}
-
-const STEPS: Array<{ id: BuilderStep; label: string }> = [
-  { id: 'idea', label: '1. Project Idea' },
-  { id: 'roles', label: '2. Role Breakdown' },
-  { id: 'results', label: '3. Team Results' },
-  { id: 'chemistry', label: '4. Chemistry & Lock' },
+const EXAMPLES = [
+  'A study planner web app that builds a weekly schedule from exam dates',
+  'A chatbot that summarises lecture notes',
+  'A campus lost-and-found mobile app',
 ];
 
-export function TeamBuilderPage({ onNavigate: _onNavigate }: TeamBuilderPageProps) {
-  const navigate = useNavigate();
-  const { toast } = useToast();
-  const { currentStudent } = useCurrentStudent();
+export function TeamBuilderPage() {
+  const [step, setStep] = useState<Step>('idea');
+  const [idea, setIdea] = useState('');
+  const [roles, setRoles] = useState<string[]>([]);
+  const [result, setResult] = useState<TeamResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const [step, setStep] = useState<BuilderStep>('idea');
-  const [idea, setIdea] = useState<ProjectIdea | null>(null);
-  const [roles, setRoles] = useState<ProjectRole[]>([]);
-  const [suggestions, setSuggestions] = useState<TeamSuggestion[]>([]);
-  const [selectedSuggestion, setSelectedSuggestion] = useState<TeamSuggestion | null>(null);
-  const [chemistry, setChemistry] = useState<TeamChemistryReport | null>(null);
-  const [teamName, setTeamName] = useState('');
+  const ideaOk = idea.trim().length >= 3;
+  const rolesOk = roles.length >= 2 && roles.length <= 6;
 
-  const [womenOnlyOnly, setWomenOnlyOnly] = useState(false);
-  const [strategyId, setStrategyId] = useState<TeamMatchStrategyId>('project_synergy');
+  function toRoles() {
+    setRoles(suggestRoles(idea));
+    setStep('roles');
+  }
 
-  const [isInitializing, setIsInitializing] = useState(true);
-  const [isFindingTeams, setIsFindingTeams] = useState(false);
-  const [isLoadingChemistry, setIsLoadingChemistry] = useState(false);
-  const [isLocking, setIsLocking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  function toggleRole(role: string) {
+    setRoles((prev) => (prev.includes(role) ? prev.filter((r) => r !== role) : prev.length < 6 ? [...prev, role] : prev));
+  }
 
-  const loadRolesForIdea = useCallback(
-    async (activeIdea: ProjectIdea) => {
-      setError(null);
-      const generated = await roleService.generateRolesForIdea(activeIdea, currentStudent);
-      setRoles(generated);
-      setTeamName(activeIdea.title);
-      setStep('roles');
-    },
-    [currentStudent]
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    async function bootstrap() {
-      setIsInitializing(true);
-      try {
-        const active = await ideaService.getActiveIdea();
-        if (cancelled) return;
-        if (active) {
-          setIdea(active);
-          await loadRolesForIdea(active);
-        } else {
-          setStep('idea');
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load active project idea.');
-        }
-      } finally {
-        if (!cancelled) setIsInitializing(false);
-      }
-    }
-    bootstrap();
-    return () => {
-      cancelled = true;
-    };
-  }, [loadRolesForIdea]);
-
-  const runTeamSearch = useCallback(
-    async (
-      targetIdea: ProjectIdea,
-      targetRoles: ProjectRole[],
-      nextWomenOnly: boolean,
-      nextStrategy: TeamMatchStrategyId
-    ) => {
-      setIsFindingTeams(true);
-      setError(null);
-      try {
-        await roleService.saveRolesForIdea(targetIdea.id, targetRoles);
-        const found = await teamMatchService.findTeams({
-          idea: targetIdea,
-          roles: targetRoles,
-          currentStudent,
-          womenOnlyOnly: nextWomenOnly,
-          strategyId: nextStrategy,
-        });
-        setSuggestions(found);
-        setStep('results');
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to match candidate teams.');
-      } finally {
-        setIsFindingTeams(false);
-      }
-    },
-    [currentStudent]
-  );
-
-  const runChemistryCheck = useCallback(async (team: TeamSuggestion) => {
-    setIsLoadingChemistry(true);
-    setError(null);
+  async function build() {
+    setLoading(true);
+    setError('');
     try {
-      const report = await chemistryService.evaluateTeamChemistry(
-        team.id,
-        team.members.map((m) => m.student)
-      );
-      setChemistry(report);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to evaluate team chemistry.');
+      setResult(await findTeam(idea.trim(), roles));
+      setStep('result');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
-      setIsLoadingChemistry(false);
+      setLoading(false);
     }
-  }, []);
+  }
 
-  const handleIdeaCreated = async (created: ProjectIdea) => {
-    setIdea(created);
-    setIsInitializing(true);
-    try {
-      await loadRolesForIdea(created);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to break down roles.');
-    } finally {
-      setIsInitializing(false);
-    }
-  };
-
-  const handleSelectTeam = async (team: TeamSuggestion) => {
-    setSelectedSuggestion(team);
-    setStep('chemistry');
-    await runChemistryCheck(team);
-  };
-
-  const handleSwapMember = async (roleId: string, newStudent: StudentProfile) => {
-    if (!selectedSuggestion) return;
-    const updated = await teamMatchService.swapTeamMember(
-      selectedSuggestion,
-      roleId,
-      newStudent,
-      roles,
-      currentStudent
-    );
-    setSelectedSuggestion(updated);
-    setSuggestions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-    await runChemistryCheck(updated);
-    toast.info('Member Swapped', `Assigned ${newStudent.name} and recalculated chemistry.`);
-  };
-
-  const handleLockTeam = async () => {
-    if (!idea || !selectedSuggestion) return;
-    const creator = currentStudent || selectedSuggestion.members[0]?.student;
-    if (!creator) {
-      toast.error('Creator Missing', 'Sign in to lock a team and send invites.');
-      return;
-    }
-
-    setIsLocking(true);
-    try {
-      const createdTeam = await teamService.lockTeamWithInvites({
-        teamName,
-        idea,
-        roles,
-        suggestion: selectedSuggestion,
-        creator,
-        chemistry,
-      });
-      toast.success(
-        'Team Locked & Invites Sent',
-        `${createdTeam.name} created in Teams. Teammates must accept invites before joining.`
-      );
-      navigate(`/teams?teamId=${encodeURIComponent(createdTeam.id)}`);
-    } catch (err) {
-      toast.error('Unable to lock team', err instanceof Error ? err.message : 'Please try again.');
-    } finally {
-      setIsLocking(false);
-    }
-  };
-
-  const currentStepIndex = STEPS.findIndex((s) => s.id === step);
+  const stepNumber = step === 'idea' ? 1 : step === 'roles' ? 2 : 3;
 
   return (
-    <div className="min-h-screen py-8 sm:py-12 bg-[#000000] text-white">
-      <Container>
-        <div className="space-y-8">
-          {/* Top Header & Progress */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#1A1F26]">
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#38BDF8] mb-1">
-                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                PROJECT-DRIVEN TEAM BUILDER
+    <div className="mx-auto max-w-5xl px-6 pb-20 pt-8 sm:px-10">
+      <div className="mb-3 flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          className="rounded-lg px-3 py-2 text-xs font-medium text-soft transition-colors hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={step === 'idea'}
+          onClick={() => setStep(step === 'result' ? 'roles' : 'idea')}
+        >
+          ← {step === 'result' ? 'Back to roles' : 'Back'}
+        </button>
+        <Link to="/" className="rounded-lg px-3 py-2 text-xs font-medium text-soft transition-colors hover:text-fg">Return home</Link>
+      </div>
+      <p className="eyebrow">Step {stepNumber} of 3</p>
+
+      {step === 'idea' && (
+        <section aria-labelledby="idea-h">
+          <h1 id="idea-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">What do you want to <span className="hl">build?</span></h1>
+          <label htmlFor="idea" className="mt-8 block font-semibold">Your project idea</label>
+          <textarea
+            id="idea"
+            value={idea}
+            onChange={(e) => setIdea(e.target.value)}
+            rows={4}
+            maxLength={500}
+            placeholder="Describe it in a sentence or two…"
+            className="card mt-2 w-full resize-none p-5 text-lg text-fg placeholder:text-dim"
+          />
+          <div className="mt-4 flex flex-wrap gap-2">
+            {EXAMPLES.map((ex) => (
+              <button key={ex} type="button" className="chip cursor-pointer text-left hover:border-brand" onClick={() => setIdea(ex)}>{ex}</button>
+            ))}
+          </div>
+          <button type="button" className="btn btn-primary mt-8" disabled={!ideaOk} onClick={toRoles}>Suggest roles →</button>
+        </section>
+      )}
+
+      {step === 'roles' && (
+        <section aria-labelledby="roles-h">
+          <h1 id="roles-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Who do you <span className="hl">need?</span></h1>
+          <p className="mt-4 max-w-xl text-soft">Pick 2 to 6 roles. We suggested a few from your idea.</p>
+          <div className="mt-6 flex flex-wrap gap-3" role="group" aria-label="Roles">
+            {ROLE_OPTIONS.map((role) => {
+              const on = roles.includes(role);
+              return (
+                <button
+                  key={role}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggleRole(role)}
+                  className={`btn ${on ? 'btn-primary' : 'btn-line'}`}
+                >
+                  {role}
+                </button>
+              );
+            })}
+          </div>
+          {error && <p role="alert" className="mt-6 rounded-2xl border border-line bg-surface p-4 text-brand-light">{error}</p>}
+          <div className="mt-8 flex flex-wrap gap-3">
+            <button type="button" className="btn btn-line" onClick={() => setStep('idea')}>← Back</button>
+            <button type="button" className="btn btn-primary" disabled={!rolesOk || loading} onClick={build}>
+              {loading ? 'Finding your team…' : 'Find my team →'}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {step === 'result' && result && (
+        <section aria-labelledby="res-h">
+          <h1 id="res-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Your <span className="hl">best team</span></h1>
+          <p className="card mt-6 p-4 text-soft"><span className="font-semibold">Idea:</span> {idea}</p>
+
+          <div className="mt-8 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+            <div className="card panel-main p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-2xl font-bold">Best match</h2>
+                <span className="rounded-full bg-[#10B981]/15 px-4 py-2 font-semibold text-ok">{Math.round(result.score * 100)}% fit</span>
               </div>
-              <h1 className="text-3xl font-bold tracking-tight text-white">
-                Build Your Project Squad
-              </h1>
+              <ul className="mt-6 space-y-3">
+                {result.members.map((m) => (
+                  <li key={m.role} className="member-row flex items-center gap-4 rounded-2xl p-4">
+                    <span className={`avatar tone-${m.tone} flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold`}>{m.initials}</span>
+                    <div>
+                      <p className="font-semibold">{m.name}</p>
+                      <p className="text-sm text-soft">{m.role}</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {m.skills.map((k) => <span key={k} className="chip !py-0.5 !text-xs">{k}</span>)}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <nav aria-label="Team builder steps" className="flex flex-wrap gap-2">
-              {STEPS.map((s, idx) => {
-                const isActive = s.id === step;
-                const isDone = idx < currentStepIndex;
-                return (
-                  <span
-                    key={s.id}
-                    aria-current={isActive ? 'step' : undefined}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono border ${
-                      isActive
-                        ? 'bg-[#2563FF]/20 border-[#2563FF] text-white font-semibold'
-                        : isDone
-                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                          : 'bg-[#0B0D10] border-[#1A1F26] text-[#8E97A4]'
-                    }`}
-                  >
-                    {isDone && <Check className="w-3 h-3" aria-hidden="true" />}
-                    {s.label}
-                  </span>
-                );
-              })}
-            </nav>
+            <div className="space-y-5">
+              <div className="card panel-ink p-6">
+                <p className="eyebrow">Why this team</p>
+                <div className="mt-4 space-y-4">
+                  {result.breakdown.map((b) => (
+                    <div key={b.label}>
+                      <div className="flex justify-between text-sm"><span>{b.label}</span><span>{Math.round(b.value * 100)}%</span></div>
+                      <div className="mt-1 h-2 rounded-full bg-track"><div className={`h-2 rounded-full fill-${b.tone}`} style={{ width: `${Math.round(b.value * 100)}%` }} /></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <ul className="note space-y-2 text-sm leading-relaxed">
+                {result.reasons.map((r) => <li key={r}>• {r}</li>)}
+              </ul>
+            </div>
           </div>
 
-          {isInitializing ? (
-            <div className="py-16">
-              <LoadingState label="Preparing your project-driven team builder..." />
-            </div>
-          ) : error && step === 'idea' ? (
-            <ErrorState
-              title="Team Builder Initialization Error"
-              message={error}
-              onRetry={() => setError(null)}
-            />
-          ) : step === 'idea' || !idea ? (
-            <ProjectIdeaBuilderCard initialIdea={idea} onIdeaCreated={handleIdeaCreated} />
-          ) : step === 'roles' ? (
-            <RoleBreakdownStep
-              idea={idea}
-              roles={roles}
-              currentStudentId={currentStudent?.id}
-              isFindingTeams={isFindingTeams}
-              onChangeRoles={setRoles}
-              onEditIdea={() => setStep('idea')}
-              onFindTeams={() => runTeamSearch(idea, roles, womenOnlyOnly, strategyId)}
-            />
-          ) : step === 'results' ? (
-            <TeamResultsStep
-              suggestions={suggestions}
-              currentStudent={currentStudent}
-              womenOnlyOnly={womenOnlyOnly}
-              strategyId={strategyId}
-              isLoading={isFindingTeams}
-              error={error}
-              onToggleWomenOnly={(next) => {
-                setWomenOnlyOnly(next);
-                runTeamSearch(idea, roles, next, strategyId);
-              }}
-              onChangeStrategy={(nextStrategy) => {
-                setStrategyId(nextStrategy);
-                runTeamSearch(idea, roles, womenOnlyOnly, nextStrategy);
-              }}
-              onSelectTeam={handleSelectTeam}
-              onBackToRoles={() => setStep('roles')}
-              onRetry={() => runTeamSearch(idea, roles, womenOnlyOnly, strategyId)}
-            />
-          ) : selectedSuggestion ? (
-            <ChemistryCheckStep
-              suggestion={selectedSuggestion}
-              chemistry={chemistry}
-              teamName={teamName}
-              isLoadingChemistry={isLoadingChemistry}
-              isLocking={isLocking}
-              error={error}
-              onChangeTeamName={setTeamName}
-              onSwapMember={handleSwapMember}
-              onLockTeam={handleLockTeam}
-              onBackToResults={() => setStep('results')}
-              onRetryChemistry={() => runChemistryCheck(selectedSuggestion)}
-            />
-          ) : null}
-        </div>
-      </Container>
+          {result.isDemo && <p className="mt-6 text-sm text-soft">Demo data: these are example students, not real people.</p>}
+          <button type="button" className="btn btn-line mt-6" onClick={() => { setStep('idea'); setResult(null); }}>Start over</button>
+        </section>
+      )}
     </div>
   );
 }
