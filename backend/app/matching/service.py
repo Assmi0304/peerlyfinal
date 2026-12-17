@@ -5,15 +5,22 @@ from __future__ import annotations
 from functools import lru_cache
 
 from ..config import DEFAULT_WEIGHTS
+from ..embeddings import get_embedder
 from . import score, synthetic
 from .models import Project, Student
 from .optimiser import optimise_team
 
 
 @lru_cache(maxsize=1)
+def _embedder():
+    """Chosen by PEERLY_EMBEDDINGS. None keeps the old stand-in."""
+    return get_embedder()
+
+
+@lru_cache(maxsize=1)
 def demo_cohort() -> tuple[Student, ...]:
     """Until real students are in Supabase, the API matches against a synthetic cohort."""
-    return tuple(synthetic.make_students(120, seed=0, profile="easy"))
+    return tuple(synthetic.make_students(120, seed=0, profile="easy", embedder=_embedder()))
 
 
 def unknown_roles(role_names: list[str]) -> list[str]:
@@ -30,7 +37,7 @@ def reasons(team: dict[str, Student], project: Project, breakdown: dict[str, flo
 
 
 def match_project(idea: str, role_names: list[str], students: list[Student] | None = None) -> dict:
-    project = Project(id="request", idea=idea, roles=tuple(synthetic.make_role(r) for r in role_names))
+    project = Project(id="request", idea=idea, roles=tuple(synthetic.make_role(r, _embedder()) for r in role_names))
     pool = list(students) if students is not None else list(demo_cohort())
     team = optimise_team(pool, project)
     breakdown = score.team_score(team, project, DEFAULT_WEIGHTS)

@@ -11,6 +11,7 @@ sentence-transformer later; the rest of the code does not change.
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 from .models import N_SLOTS, Project, Role, Student
 
@@ -65,17 +66,44 @@ def _vector(levels: dict[str, float]) -> tuple[float, ...]:
     return tuple(levels.get(s, 0.0) for s in SKILLS)
 
 
-def make_role(name: str) -> Role:
+SKILL_WORDS: dict[str, str] = {
+    "react": "React", "css_ui": "CSS and interface building", "typescript": "TypeScript",
+    "python_api": "Python and FastAPI backends", "sql": "SQL databases", "devops": "deployment and DevOps",
+    "ml": "machine learning", "nlp": "natural language processing", "data_analysis": "data analysis",
+    "ux_design": "UX and visual design", "embedded": "embedded systems and sensors",
+    "mobile": "mobile apps", "writing": "clear writing", "pm": "project planning",
+}
+
+
+def role_text(name: str) -> str:
+    """Plain-English description of a role, used for its meaning vector."""
+    skills = ", ".join(SKILL_WORDS[s] for s in ROLES[name])
+    return f"{name}: someone who works with {skills}."
+
+
+def student_text(skills: dict[str, float]) -> str:
+    """Plain-English profile of a student, from their strongest skills."""
+    strong = [s for s, v in sorted(skills.items(), key=lambda kv: -kv[1]) if v >= 0.5][:4]
+    if not strong:
+        return "A student still exploring what they like to build."
+    return "A student who is good at " + ", ".join(SKILL_WORDS[s] for s in strong) + "."
+
+
+def make_role(name: str, embedder=None) -> Role:
     needs = ROLES[name]
-    return Role(name=name, needs=dict(needs), embedding=_vector(needs))
+    if embedder is None:
+        return Role(name=name, needs=dict(needs), embedding=_vector(needs))
+    return Role(name=name, needs=dict(needs), embedding=embedder.embed([role_text(name)])[0])
 
 
-def make_projects(n: int, seed: int = 1) -> list[Project]:
+def make_projects(n: int, seed: int = 1, embedder=None) -> list[Project]:
     rng = random.Random(seed)
+    cache: dict[str, Role] = {}
     projects = []
     for i in range(n):
         idea, role_names = rng.choice(PROJECT_TEMPLATES)
-        projects.append(Project(id=f"p{i:03d}", idea=idea, roles=tuple(make_role(r) for r in role_names)))
+        roles = tuple(cache.setdefault(r, make_role(r, embedder)) for r in role_names)
+        projects.append(Project(id=f"p{i:03d}", idea=idea, roles=roles))
     return projects
 
 
@@ -89,7 +117,7 @@ PROFILES: dict[str, dict[str, float]] = {
 
 
 def make_students(
-    n: int, seed: int = 0, group_size: int = 5, profile: str = "easy"
+    n: int, seed: int = 0, group_size: int = 5, profile: str = "easy", embedder=None
 ) -> list[Student]:
     """n students in friend groups. Friends are alike: a group shares one 'home' archetype."""
     cfg = PROFILES[profile]
@@ -130,6 +158,9 @@ def make_students(
             id=f"s{i:04d}", skills=skills, availability=availability, style=style,
             evidence=evidence, embedding=embedding, friend_group=gid,
         ))
+    if embedder is not None:  # real meaning vectors, computed in one batch
+        vectors = embedder.embed([student_text(st.skills) for st in students])
+        students = [replace(st, embedding=vec) for st, vec in zip(students, vectors)]
     return students
 
 

@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 from ..config import DEFAULT_WEIGHTS
+from ..embeddings import get_embedder
 from . import baselines, score, synthetic
 from .optimiser import Infeasible, optimise_team
 
@@ -123,7 +124,10 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0, help="first seed")
     ap.add_argument("--seeds", type=int, default=10, help="how many seeds to average over")
     ap.add_argument("--out", default="results")
+    ap.add_argument("--embeddings", default=None, help="hash, fastembed or standin (default: PEERLY_EMBEDDINGS)")
     a = ap.parse_args()
+    embedder = get_embedder(a.embeddings)
+    emb_name = embedder.name if embedder else "standin"
 
     try:
         import ortools  # noqa: F401
@@ -135,14 +139,14 @@ def main() -> None:
     runs = []
     for k in range(a.seeds):
         seed = a.seed + k
-        students = synthetic.make_students(a.students, seed=seed, profile=a.profile)
-        projects = synthetic.make_projects(a.projects, seed=seed + 1000)
+        students = synthetic.make_students(a.students, seed=seed, profile=a.profile, embedder=embedder)
+        projects = synthetic.make_projects(a.projects, seed=seed + 1000, embedder=embedder)
         runs.append(run(students, projects, build_methods(students, random.Random(seed), have)))
         print(f"seed {seed} done", flush=True)
 
     rows = aggregate(runs)
     meta = (f"Synthetic data. profile={a.profile}, students={a.students}, projects per seed={a.projects}, "
-            f"seeds={a.seeds} (mean ± std), weights={DEFAULT_WEIGHTS}")
+            f"seeds={a.seeds} (mean ± std), embeddings={emb_name}, weights={DEFAULT_WEIGHTS}")
     md = to_markdown_agg(rows, meta)
     print()
     print(md)
