@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router';
 import { Nav } from './components/Nav';
-import { BackButton } from './components/BackButton';
 import { ThemeProvider, useTheme } from './lib/theme';
 import { PeerlyIntro } from './components/branding/PeerlyIntro';
 import { HomePage } from './pages/HomePage';
@@ -54,7 +53,6 @@ function Shell() {
       {showIntro && theme === 'dark' && <PeerlyIntro onComplete={finishIntro} />}
       <div aria-hidden={showIntro && theme === 'dark'} className={`flex flex-1 flex-col transition-opacity duration-200 ${showIntro && theme === 'dark' ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
         <Nav onReplayIntro={() => setShowIntro(true)} />
-        <BackButton />
         <main id="main" className="relative flex-1">
           <Routes>
             <Route path="/" element={<HomePage />} />

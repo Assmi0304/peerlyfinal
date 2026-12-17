@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -59,27 +59,41 @@ describe('Peerly pages', () => {
   });
 });
 
-describe('back button', () => {
-  it('is hidden on home and shown on other pages', () => {
+describe('top bar arrows', () => {
+  beforeEach(() => {
     sessionStorage.setItem('peerly_intro_seen', 'true');
-    const { unmount } = renderAt('/');
-    expect(screen.queryByRole('button', { name: /back/i })).not.toBeInTheDocument();
-    unmount();
-    renderAt('/community');
-    expect(screen.getByRole('button', { name: /back/i })).toBeInTheDocument();
+  });
+
+  it('start switched off, then go back and forward through visited pages', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    const prev = screen.getByRole('button', { name: /previous page/i });
+    const next = screen.getByRole('button', { name: /next page/i });
+    expect(prev).toBeDisabled();
+    expect(next).toBeDisabled();
+
+    await user.click(within(screen.getByRole('navigation', { name: /main/i })).getByRole('link', { name: /^community$/i }));
+    expect(screen.getByRole('heading', { level: 1, name: /community board/i })).toBeInTheDocument();
+    expect(prev).toBeEnabled();
+    expect(next).toBeDisabled();
+
+    await user.click(prev);
+    expect(screen.getByRole('heading', { level: 1, name: /find your people/i })).toBeInTheDocument();
   });
 });
 
 describe('theme switch', () => {
-  it('switches between the dark and cream looks and remembers the choice', async () => {
+  it('opens in the cream look, switches to dark and remembers the choice', async () => {
     sessionStorage.setItem('peerly_intro_seen', 'true');
+    localStorage.clear();
     const user = userEvent.setup();
     renderAt('/');
-    await user.click(screen.getByRole('button', { name: /switch to cream look/i }));
     expect(document.documentElement.dataset.theme).toBe('cream');
-    expect(localStorage.getItem('peerly_theme')).toBe('cream');
     await user.click(screen.getByRole('button', { name: /switch to dark look/i }));
     expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('peerly_theme')).toBe('dark');
+    await user.click(screen.getByRole('button', { name: /switch to cream look/i }));
+    expect(document.documentElement.dataset.theme).toBe('cream');
   });
 });
 

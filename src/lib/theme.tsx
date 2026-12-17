@@ -10,7 +10,7 @@ function initialTheme(): Theme {
   } catch {
     // storage unavailable: use the default
   }
-  return 'dark';
+  return 'cream';
 }
 
 interface ThemeValue {
@@ -18,7 +18,7 @@ interface ThemeValue {
   toggle: () => void;
 }
 
-const ThemeContext = createContext<ThemeValue>({ theme: 'dark', toggle: () => {} });
+const ThemeContext = createContext<ThemeValue>({ theme: 'cream', toggle: () => {} });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(initialTheme);
