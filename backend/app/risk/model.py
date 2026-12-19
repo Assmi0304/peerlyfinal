@@ -94,7 +94,7 @@ def train(rows: list[list[float]], labels: list[int]) -> RiskModel:
     from sklearn.preprocessing import StandardScaler
 
     scaler = StandardScaler().fit(rows)
-    clf = LogisticRegression(C=1.0, max_iter=1000).fit(scaler.transform(rows), labels)
+    clf = LogisticRegression(max_iter=1000).fit(scaler.transform(rows), labels)
     return RiskModel(
         features=FEATURES,
         mean=tuple(float(v) for v in scaler.mean_),
