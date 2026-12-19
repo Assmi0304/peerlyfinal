@@ -1,0 +1,4 @@
+-r requirements.txt
+sentence-transformers>=3.0,<6
+datasets>=2.19
+accelerate>=0.30

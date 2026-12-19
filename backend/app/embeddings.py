@@ -5,6 +5,7 @@ Three choices, picked by the PEERLY_EMBEDDINGS setting:
              "understands" shared words, so it is for tests and quick runs, not for the claim.
   fastembed  a real small sentence model (BAAI/bge-small-en-v1.5, 384 numbers). Light: no PyTorch.
              Install with: pip install -r requirements-ml.txt
+  tuned      the fine-tuned model from Colab (needs: pip install sentence-transformers)
   (none)     the old stand-in built from the skill list, kept so earlier results can be reproduced.
 
 All real choices give 384 numbers, which is what the pgvector column in Supabase expects.
@@ -70,6 +71,23 @@ class FastEmbedEmbedder:
         return [_normalise([float(x) for x in v]) for v in self._model.embed(texts)]
 
 
+class TunedEmbedder:
+    """The fine-tuned model from Colab. Folder given by PEERLY_TUNED_MODEL (default: tuned-model)."""
+
+    name = "tuned"
+
+    def __init__(self) -> None:
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError as exc:  # pragma: no cover - depends on the install
+            raise RuntimeError("Run: pip install sentence-transformers") from exc
+        self._model = SentenceTransformer(os.environ.get("PEERLY_TUNED_MODEL", "tuned-model"))
+
+    def embed(self, texts: list[str]) -> list[tuple[float, ...]]:
+        vecs = self._model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+        return [tuple(float(x) for x in v) for v in vecs]
+
+
 def get_embedder(name: str | None = None) -> Embedder | None:
     """None means 'use the old stand-in'."""
     choice = (name if name is not None else os.environ.get("PEERLY_EMBEDDINGS", "")).strip().lower()
@@ -79,4 +97,6 @@ def get_embedder(name: str | None = None) -> Embedder | None:
         return HashEmbedder()
     if choice == "fastembed":
         return FastEmbedEmbedder()
-    raise ValueError(f"unknown PEERLY_EMBEDDINGS value: {choice!r} (use hash, fastembed or standin)")
+    if choice == "tuned":
+        return TunedEmbedder()
+    raise ValueError(f"unknown PEERLY_EMBEDDINGS value: {choice!r} (use hash, fastembed, tuned or standin)")
