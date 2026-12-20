@@ -7,6 +7,7 @@
 --    A student's row id IS their login id, so policies are simply "id = auth.uid()".
 --    (The backend inserts the row with id = the Supabase user id.)
 alter table students alter column id drop default;
+alter table students drop constraint if exists students_id_is_auth_user;   -- makes this file safe to run again
 alter table students
   add constraint students_id_is_auth_user
   foreign key (id) references auth.users (id) on delete cascade;   -- delete user => delete student
