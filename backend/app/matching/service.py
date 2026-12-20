@@ -6,6 +6,8 @@ from functools import lru_cache
 
 from ..config import DEFAULT_WEIGHTS
 from ..embeddings import get_embedder
+from ..risk.features import as_row, team_features
+from ..risk.model import RiskModel, load_default
 from . import score, synthetic
 from .models import Project, Student
 from .optimiser import optimise_team
@@ -21,6 +23,21 @@ def _embedder():
 def demo_cohort() -> tuple[Student, ...]:
     """Until real students are in Supabase, the API matches against a synthetic cohort."""
     return tuple(synthetic.make_students(120, seed=0, profile="easy", embedder=_embedder()))
+
+
+@lru_cache(maxsize=1)
+def _risk_model() -> RiskModel | None:
+    return load_default()
+
+
+def risk_report(team: dict[str, Student], project: Project) -> dict | None:
+    """How likely the project is to stall, with reasons. None if no risk model is shipped."""
+    model = _risk_model()
+    if model is None:
+        return None
+    row = as_row(team_features(team, project))
+    p = model.predict_proba(row)
+    return {"score": round(p, 3), "level": model.level(p), "reasons": model.explain(row)}
 
 
 def unknown_roles(role_names: list[str]) -> list[str]:
@@ -46,5 +63,6 @@ def match_project(idea: str, role_names: list[str], students: list[Student] | No
         "score": round(breakdown["total"], 4),
         "breakdown": {k: round(v, 4) for k, v in breakdown.items() if k != "total"},
         "reasons": reasons(team, project, breakdown),
+        "risk": risk_report(team, project),
         "data_is_synthetic": students is None,
     }
