@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
+from .auth.otp import OtpStore
+from .auth.repository import InMemoryStudentRepository, StudentRecord
+from .auth.sender import DevConsoleSender
+from .auth.service import AuthError, AuthService, ConsentRequired, InvalidCode, RateLimited, Unauthorized
+from .auth.tokens import TokenIssuer
+from .auth.verifier import MockStudentVerifier
 from .config import Settings
 from .health import build_health
 from .matching import service
@@ -17,9 +23,57 @@ class MatchRequest(BaseModel):
     roles: list[str] = Field(min_length=2, max_length=6)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+class CodeRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class CodeVerify(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    code: str = Field(min_length=4, max_length=12)
+    consent: bool = False   # must be true the first time (creating an account)
+
+
+def build_auth_service(settings: Settings) -> AuthService:
+    """Development wiring: fictional students, in-memory accounts, codes printed to the terminal."""
+    return AuthService(
+        verifier=MockStudentVerifier(settings.roll_salt),
+        repo=InMemoryStudentRepository(),
+        otp=OtpStore(settings.roll_salt),
+        sender=DevConsoleSender(settings.app_env),
+        tokens=TokenIssuer(settings.jwt_secret, settings.token_ttl_minutes * 60),
+    )
+
+
+_STATUS = {RateLimited: 429, InvalidCode: 400, ConsentRequired: 422, Unauthorized: 401}
+
+
+def _http(exc: AuthError) -> HTTPException:
+    return HTTPException(status_code=_STATUS.get(type(exc), 400), detail=exc.public)
+
+
+def _bearer(request: Request) -> str:
+    header = request.headers.get("authorization", "")
+    scheme, _, token = header.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise HTTPException(status_code=401, detail=Unauthorized.public)
+    return token
+
+
+def create_app(settings: Settings | None = None, auth: AuthService | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    auth = auth or build_auth_service(settings)
     app = FastAPI(title="Peerly matching service", version="0.1.0")
+    app.state.auth = auth
+
+    def current_student(request: Request) -> StudentRecord:
+        try:
+            return auth.authenticate(_bearer(request))
+        except AuthError as exc:
+            raise _http(exc) from None
+
+    def match_guard(request: Request) -> None:
+        if settings.require_auth:
+            current_student(request)
 
     app.add_middleware(
         CORSMiddleware,
@@ -32,7 +86,48 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict[str, object]:
         return build_health(settings)
 
-    @app.post("/match")
+    def client_ip(request: Request) -> str:
+        return request.client.host if request.client else "unknown"
+
+    @app.post("/auth/request-code")
+    def request_code(req: CodeRequest, request: Request) -> dict[str, str]:
+        try:
+            auth.request_code(req.email, client_ip(request))
+        except AuthError as exc:
+            raise _http(exc) from None
+        # Same reply whether or not the email is a student.
+        return {"status": "If this email belongs to a student, a code has been sent."}
+
+    @app.post("/auth/verify-code")
+    def verify_code(req: CodeVerify, request: Request) -> dict:
+        try:
+            result = auth.verify_code(req.email, req.code, client_ip(request), req.consent)
+        except AuthError as exc:
+            raise _http(exc) from None
+        return {
+            "access_token": result.token, "token_type": "bearer",
+            "expires_in": settings.token_ttl_minutes * 60, "new_account": result.new_account,
+        }
+
+    @app.post("/auth/logout")
+    def logout(request: Request) -> dict[str, str]:
+        auth.logout(_bearer(request))
+        return {"status": "logged out"}
+
+    @app.get("/me")
+    def me(student: StudentRecord = Depends(current_student)) -> dict:
+        # Only what the student needs. Never the roll hash.
+        return {"id": student.id, "branch": student.branch, "year": student.year, "consented_at": student.consented_at}
+
+    @app.delete("/me")
+    def delete_me(request: Request) -> dict[str, str]:
+        try:
+            auth.delete_account(_bearer(request))
+        except AuthError as exc:
+            raise _http(exc) from None
+        return {"status": "your account and data were deleted"}
+
+    @app.post("/match", dependencies=[Depends(match_guard)])
     def match(req: MatchRequest) -> dict:
         bad = service.unknown_roles(req.roles)
         if bad or len(set(req.roles)) != len(req.roles):
