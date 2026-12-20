@@ -1,26 +1,32 @@
-# Peerly threat model (draft, for the security chapter)
+# Peerly threat model (security chapter)
 
-Scope: the Peerly API, the Supabase database, and the student login. "Status" says whether the
-protection exists in code today or is planned for Step 5. Nothing marked *planned* may be
-claimed as done in the viva.
+Scope: the Peerly API, the Supabase database and the student login.
+**Status words, used honestly:**
+- **in code + tests**: exists in the repo and a test fails if it breaks.
+- **written, not run**: written but not yet run against a real Supabase project.
+- **planned**: not done yet. Do not claim it in the viva.
 
 | # | Attack | Impact | Mitigation | Status |
 |---|---|---|---|---|
-| 1 | Guessing the email one-time code (brute force) | Attacker logs in as a student | 6+ digit random code, hashed at rest, expires in 10 min, single use, max 5 tries then lock, rate limit per email and IP | planned |
-| 2 | Replaying an old code or token | Second login with stolen code | Code marked used on first success; short-lived tokens; logout revokes session | planned |
-| 3 | Stolen session token | Access as that student until it expires | Short expiry, refresh rotation, HTTPS only, token never stored in logs | planned |
-| 4 | Fake accounts (not a PSIT student) | Pollutes matching, scrapes students | Only identities that pass `StudentVerifier` can register; one account per `roll_hash`; rate limit sign-ups | planned |
-| 5 | Phishing page that copies the ERP login | Students type ERP passwords into a fake site | Peerly **never** asks for ERP credentials and never copies the ERP look; the login page says so in plain words | design rule, in docs |
-| 6 | Reading other students' data through the API | Privacy breach | Row-level security: own row only; matching through a view without email or roll hash; `/match` needs a session | planned (RLS is on, policies not written) |
-| 7 | Roll-number enumeration (guess roll numbers) | Learn who is on the platform | Roll stored only as a salted hash; same generic reply for "not found" and "wrong code"; rate limits | partly in schema (hash column) |
-| 8 | Database leak | Hashes and profiles exposed | Salt kept outside the database; no passwords exist to steal; encryption at rest and in transit (Supabase); minimal fields | partly (no passwords by design) |
-| 9 | Secrets committed to GitHub | Keys abused | `.env*` ignored in git; CI has no secrets; keys only in Render/Supabase settings | `.gitignore` in place |
-| 10 | Prompt injection through a project idea sent to Qwen | Model outputs unwanted roles or text | Output is cleaned to the 10 allowed role names only (already coded); idea length limited; model output never executed | in code (roles/extract.py) |
-| 11 | Cross-site requests from another website | Actions on behalf of a logged-in student | CORS allow-list (already coded), bearer tokens instead of cookies | CORS in code |
-| 12 | Logs leaking personal data | Privacy breach via logs | Never log codes, tokens, emails, roll numbers; a test scans responses and logs | planned |
-| 13 | "Delete my data" not honoured | Legal and trust problem | `DELETE /me` removes the student and dependants; test checks rows are gone | planned |
-| 14 | Synthetic and real data mixed in results | Wrong claims in the paper | `data_is_synthetic` flag already returned by `/match`; real pilot data kept in separate tables | flag in code |
-| 15 | Vulnerable dependencies | Known exploit | CI installs pinned ranges; run `pip-audit` in CI before the demo | planned |
+| 1 | Guessing the email one-time code | Attacker logs in as a student | 6-digit random code, stored only as a salted hash, expires in 10 min, 5 wrong tries lock the code, codes limited to 3 per email and 10 per IP per 15 min, verify attempts limited per IP | in code + tests |
+| 2 | Replaying an old code | A second login with a used code | Code is deleted on first success; a new code replaces the old one | in code + tests |
+| 3 | Stolen session token | Access as that student until it expires | Token lives 15 minutes; logout revokes it; HTTPS at deployment; token never logged. No refresh tokens yet, so a student logs in again after 15 minutes | in code + tests (HTTPS: planned at deployment) |
+| 4 | Forged or tampered token | Access without logging in | Standard signed JWT (HS256, PyJWT); wrong secret, "alg none", wrong audience and expired tokens are rejected | in code + tests |
+| 5 | Fake accounts (not a student) | Pollutes matching, scrapes students | Only identities that pass `StudentVerifier` can register; one account per salted roll hash; sign-up needs a code sent to a college email | in code + tests (real verifier: planned, needs PSIT list) |
+| 6 | Phishing page that copies the ERP login | Students type ERP passwords into a fake site | Peerly never asks for ERP credentials and never copies the ERP look; no login field accepts a password (a test checks this) | in code + tests, plus the design rule |
+| 7 | Reading other students' data through the API | Privacy breach | `/me` returns only the caller's own record without the roll hash; `/match` needs a login | in code + tests |
+| 8 | Reading other students' rows in the database | Privacy breach | Row-level security: own row only; other students seen only through a view that hides the roll hash; anonymous users read nothing | written, not run (`0002_rls.sql`) |
+| 9 | Guessing who is on the platform (enumeration) | Learn which students use Peerly | Same reply for a student and a non-student, and same error for "not a student" and "wrong code"; roll numbers stored only as salted hashes. Not handled: tiny timing differences | in code + tests (timing: not handled) |
+| 10 | Database leak | Hashes and profiles exposed | No passwords exist to steal; salt is outside the database; roll numbers and codes are HMAC hashes; Supabase encrypts at rest and in transit | partly in code; Supabase settings: planned |
+| 11 | Secrets committed to GitHub | Keys abused | `.env*` is git-ignored; production refuses to start without strong `PEERLY_JWT_SECRET` and `PEERLY_ROLL_SALT`; development uses random per-run secrets | in code + tests |
+| 12 | Login codes shown in a real console | Codes leak in production | The console email sender refuses to run unless `APP_ENV=development`; it prints with `print`, not the logger | in code + tests |
+| 13 | Logs leaking personal data | Privacy breach | Codes, tokens, emails and secrets are never passed to the logger; a test runs a full login at DEBUG level and searches the log | in code + tests |
+| 14 | "Delete my data" not honoured | Legal and trust problem | `DELETE /me` removes the account and kills the token; the SQL foreign key cascades so deleting the login deletes the student and their ideas | in code + tests (SQL: written, not run) |
+| 15 | Prompt injection through a project idea sent to Qwen | Model outputs unwanted roles | Output is cleaned to the 10 allowed role names; idea length is limited; output is never executed | in code + tests (Step 4) |
+| 16 | Cross-site requests from another website | Actions on behalf of a student | CORS allow-list; bearer tokens in a header, not cookies | in code |
+| 17 | Synthetic and real data mixed in results | Wrong claims in the paper | `/match` returns `data_is_synthetic`; the real pilot would use separate tables | in code |
+| 18 | Vulnerable dependencies | Known exploit | Version ranges in requirements; run `pip-audit` before the demo | planned |
+| 19 | Rate-limit state and revoked tokens lost on restart or with several servers | Limits reset; a logged-out token works until it expires (max 15 min) | Known limit of the in-memory version. Fix: move limits and revocations into Supabase or Redis before scaling | known limitation, planned |
 
 ## Out of scope (say so honestly)
-Physical access to the server, attacks on Supabase or Render themselves, and the college's own ERP security.
+Physical access to the server, attacks on Supabase or Render themselves, the college's own ERP security, and a student whose college email is already hacked.
