@@ -9,6 +9,8 @@ import { PeerlyIntro } from './components/branding/PeerlyIntro';
 import { HomePage } from './pages/HomePage';
 import { TeamBuilderPage } from './pages/TeamBuilderPage';
 import { CommunityPage } from './pages/CommunityPage';
+import { PilotPage } from './pages/PilotPage';
+import { ResultsPage } from './pages/ResultsPage';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
 
@@ -62,6 +64,8 @@ function Shell() {
         <main id="main" className="relative flex-1">
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/pilot" element={<PilotPage />} />
+            <Route path="/results" element={<ResultsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/account" element={<RequireLogin><AccountPage /></RequireLogin>} />
             <Route path="/team-builder" element={<RequireLogin><TeamBuilderPage /></RequireLogin>} />

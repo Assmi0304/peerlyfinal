@@ -24,6 +24,8 @@ export function Nav({ onReplayIntro }: NavProps) {
         <nav aria-label="Main" className="flex items-center gap-1 sm:gap-3">
           <NavLink to="/team-builder" className={linkClass}>Team Builder</NavLink>
           <NavLink to="/community" className={linkClass}>Community</NavLink>
+          <NavLink to="/pilot" className={linkClass}>Pilot</NavLink>
+          <NavLink to="/results" className={linkClass}>Results</NavLink>
           {apiOn && (me
             ? <NavLink to="/account" className={linkClass}>Account</NavLink>
             : <NavLink to="/login" className={linkClass}>Log in</NavLink>)}
