@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { findTeam, ROLE_OPTIONS, suggestRoles, type TeamResult } from '../lib/match';
+import { Link, useNavigate } from 'react-router';
+import { useAuth } from '../lib/auth';
+import { AuthRequiredError, fetchRoles, findTeam, ROLE_OPTIONS, type TeamResult } from '../lib/match';
 
 type Step = 'idea' | 'roles' | 'result';
 
@@ -11,6 +12,9 @@ const EXAMPLES = [
 ];
 
 export function TeamBuilderPage() {
+  const navigate = useNavigate();
+  const { expire } = useAuth();
+  const [roleSource, setRoleSource] = useState('');
   const [step, setStep] = useState<Step>('idea');
   const [idea, setIdea] = useState('');
   const [roles, setRoles] = useState<string[]>([]);
@@ -21,9 +25,25 @@ export function TeamBuilderPage() {
   const ideaOk = idea.trim().length >= 3;
   const rolesOk = roles.length >= 2 && roles.length <= 6;
 
-  function toRoles() {
-    setRoles(suggestRoles(idea));
-    setStep('roles');
+  function sessionOver() {
+    expire();
+    navigate('/login', { replace: true, state: { from: '/team-builder' } });
+  }
+
+  async function toRoles() {
+    setLoading(true);
+    setError('');
+    try {
+      const found = await fetchRoles(idea.trim());
+      setRoles(found.roles);
+      setRoleSource(found.source);
+      setStep('roles');
+    } catch (e) {
+      if (e instanceof AuthRequiredError) sessionOver();
+      else setError(e instanceof Error ? e.message : 'Something went wrong.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   function toggleRole(role: string) {
@@ -37,7 +57,8 @@ export function TeamBuilderPage() {
       setResult(await findTeam(idea.trim(), roles));
       setStep('result');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong.');
+      if (e instanceof AuthRequiredError) sessionOver();
+      else setError(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
       setLoading(false);
     }
@@ -78,14 +99,17 @@ export function TeamBuilderPage() {
               <button key={ex} type="button" className="chip cursor-pointer text-left hover:border-brand" onClick={() => setIdea(ex)}>{ex}</button>
             ))}
           </div>
-          <button type="button" className="btn btn-primary mt-8" disabled={!ideaOk} onClick={toRoles}>Suggest roles →</button>
+          {error && <p role="alert" className="mt-6 rounded-2xl border border-line bg-surface p-4 text-brand-light">{error}</p>}
+          <button type="button" className="btn btn-primary mt-8" disabled={!ideaOk || loading} onClick={toRoles}>
+            {loading ? 'Thinking…' : 'Suggest roles →'}
+          </button>
         </section>
       )}
 
       {step === 'roles' && (
         <section aria-labelledby="roles-h">
           <h1 id="roles-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Who do you <span className="hl">need?</span></h1>
-          <p className="mt-4 max-w-xl text-soft">Pick 2 to 6 roles. We suggested a few from your idea.</p>
+          <p className="mt-4 max-w-xl text-soft">Pick 2 to 6 roles. We suggested a few from your idea{roleSource ? ` (using ${roleSource})` : ''}.</p>
           <div className="mt-6 flex flex-wrap gap-3" role="group" aria-label="Roles">
             {ROLE_OPTIONS.map((role) => {
               const on = roles.includes(role);
@@ -151,6 +175,17 @@ export function TeamBuilderPage() {
                   ))}
                 </div>
               </div>
+              {result.risk && (
+                <div className="card p-5" data-testid="risk">
+                  <p className="eyebrow">Risk this team stalls</p>
+                  <p className="mt-2 text-xl font-bold capitalize">{result.risk.level} <span className="text-base font-normal text-soft">({Math.round(result.risk.score * 100)}%)</span></p>
+                  {result.risk.reasons.length > 0 && (
+                    <ul className="mt-2 space-y-1 text-sm text-soft">
+                      {result.risk.reasons.map((r) => <li key={r}>• {r}</li>)}
+                    </ul>
+                  )}
+                </div>
+              )}
               <ul className="note space-y-2 text-sm leading-relaxed">
                 {result.reasons.map((r) => <li key={r}>• {r}</li>)}
               </ul>

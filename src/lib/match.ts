@@ -1,3 +1,5 @@
+import { apiBase, apiFetch, ApiError } from './api';
+
 export const ROLE_OPTIONS = [
   'Frontend',
   'Backend',
@@ -26,7 +28,14 @@ export interface TeamResult {
   score: number;
   breakdown: { label: string; value: number; tone: number }[];
   reasons: string[];
+  risk: Risk | null;
   isDemo: boolean;
+}
+
+export interface Risk {
+  score: number;
+  level: 'low' | 'medium' | 'high' | string;
+  reasons: string[];
 }
 
 const NAMES = [
@@ -95,6 +104,7 @@ interface ApiResponse {
   score: number;
   breakdown: Record<string, number>;
   reasons: string[];
+  risk?: Risk;
   data_is_synthetic?: boolean;
 }
 
@@ -108,6 +118,7 @@ export function fromApi(data: ApiResponse): TeamResult {
       value: data.breakdown[key],
     })),
     reasons: data.reasons,
+    risk: data.risk ?? null,
     isDemo: data.data_is_synthetic ?? true,
   };
 }
@@ -123,20 +134,43 @@ export function demoTeam(roles: string[]): TeamResult {
       'Every pair shares at least 2 free time slots a week.',
       'Work styles are close, so the team should collaborate smoothly.',
     ],
+    risk: { score: 0.18, level: 'low', reasons: [] },
     data_is_synthetic: true,
   });
 }
 
-export async function findTeam(idea: string, roles: string[]): Promise<TeamResult> {
-  const base = import.meta.env.VITE_API_BASE_URL as string | undefined;
-  if (!base) return demoTeam(roles);
+/** Thrown when the server says the login is missing or over (401). */
+export class AuthRequiredError extends Error {
+  constructor() {
+    super('Please log in again.');
+    this.name = 'AuthRequiredError';
+  }
+}
 
-  const res = await fetch(`${base.replace(/\/$/, '')}/match`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idea, roles }),
-  });
-  if (res.status === 409) throw new Error('No team can meet the schedule rule for these roles. Try fewer roles.');
-  if (!res.ok) throw new Error('The matching service had a problem. Please try again.');
-  return fromApi((await res.json()) as ApiResponse);
+export async function findTeam(idea: string, roles: string[]): Promise<TeamResult> {
+  if (!apiBase()) return demoTeam(roles);
+  try {
+    return fromApi(await apiFetch<ApiResponse>('/match', { method: 'POST', body: { idea, roles } }));
+  } catch (e) {
+    if (e instanceof ApiError) {
+      if (e.status === 401) throw new AuthRequiredError();
+      if (e.status === 409) throw new Error('No team can meet the schedule rule for these roles. Try fewer roles.');
+      throw new Error('The matching service had a problem. Please try again.');
+    }
+    throw e;
+  }
+}
+
+/** Role suggestions from the server (model, or keyword rules). Falls back to the local keyword list. */
+export async function fetchRoles(idea: string): Promise<{ roles: RoleName[]; source: string }> {
+  if (apiBase()) {
+    try {
+      const data = await apiFetch<{ roles: string[]; source: string }>('/roles', { method: 'POST', body: { idea } });
+      const roles = ROLE_OPTIONS.filter((r) => data.roles.includes(r));
+      if (roles.length >= 2) return { roles, source: data.source };
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) throw new AuthRequiredError();
+    }
+  }
+  return { roles: suggestRoles(idea), source: 'keyword rules' };
 }

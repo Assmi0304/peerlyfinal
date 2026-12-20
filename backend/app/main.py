@@ -16,11 +16,16 @@ from .config import Settings
 from .health import build_health
 from .matching import service
 from .matching.optimiser import Infeasible
+from .roles.extract import Extractor, KeywordExtractor, get_extractor
 
 
 class MatchRequest(BaseModel):
     idea: str = Field(min_length=3, max_length=500)
     roles: list[str] = Field(min_length=2, max_length=6)
+
+
+class RolesRequest(BaseModel):
+    idea: str = Field(min_length=3, max_length=500)
 
 
 class CodeRequest(BaseModel):
@@ -59,9 +64,14 @@ def _bearer(request: Request) -> str:
     return token
 
 
-def create_app(settings: Settings | None = None, auth: AuthService | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    auth: AuthService | None = None,
+    extractor: Extractor | None = None,
+) -> FastAPI:
     settings = settings or Settings.from_env()
     auth = auth or build_auth_service(settings)
+    extractor = extractor or get_extractor(settings.role_extractor)
     app = FastAPI(title="Peerly matching service", version="0.1.0")
     app.state.auth = auth
 
@@ -78,7 +88,7 @@ def create_app(settings: Settings | None = None, auth: AuthService | None = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -126,6 +136,19 @@ def create_app(settings: Settings | None = None, auth: AuthService | None = None
         except AuthError as exc:
             raise _http(exc) from None
         return {"status": "your account and data were deleted"}
+
+    @app.post("/roles", dependencies=[Depends(match_guard)])
+    def roles(req: RolesRequest) -> dict:
+        """Idea in, roles out. Uses Qwen if configured; if it fails or answers too little, the
+        keyword rules answer instead, and `source` always tells the truth about which one did."""
+        source = extractor.name
+        try:
+            found = extractor.extract(req.idea)
+        except RuntimeError:
+            found = []
+        if len(found) < 2:
+            found, source = KeywordExtractor().extract(req.idea), "keyword rules"
+        return {"roles": found, "source": source}
 
     @app.post("/match", dependencies=[Depends(match_guard)])
     def match(req: MatchRequest) -> dict:

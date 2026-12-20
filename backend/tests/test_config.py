@@ -23,5 +23,5 @@ def test_settings_from_env_parses_origins():
 
 def test_settings_defaults():
     s = Settings.from_env({})
-    assert s.allowed_origins == ["http://localhost:3000"]
+    assert s.allowed_origins == ["http://localhost:5173"]
     assert s.app_env == "development"

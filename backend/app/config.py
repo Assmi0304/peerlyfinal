@@ -42,19 +42,20 @@ def _csv(value: str) -> list[str]:
 class Settings:
     app_env: str = "development"
     allowed_origins: list[str] = field(
-        default_factory=lambda: ["http://localhost:3000"]
+        default_factory=lambda: ["http://localhost:5173"]
     )
     weights: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_WEIGHTS))
     # --- login and security (Step 5). Secrets come from the environment only, never from git.
     jwt_secret: str = field(default="", repr=False)   # signs short-lived session tokens
     roll_salt: str = field(default="", repr=False)    # salt for hashing roll numbers and codes
     token_ttl_minutes: int = 15
-    require_auth: bool = True                         # /match needs a logged-in student
+    require_auth: bool = True                         # /match and /roles need a logged-in student
+    role_extractor: str = "keyword"                   # "keyword" or "ollama" (Qwen2.5 on this machine)
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
         env = dict(os.environ) if env is None else env
-        origins = _csv(env.get("ALLOWED_ORIGINS", "http://localhost:3000"))
+        origins = _csv(env.get("ALLOWED_ORIGINS", "http://localhost:5173"))
         app_env = env.get("APP_ENV", "development")
         jwt_secret = env.get("PEERLY_JWT_SECRET", "")
         roll_salt = env.get("PEERLY_ROLL_SALT", "")
@@ -78,4 +79,5 @@ class Settings:
             roll_salt=roll_salt,
             token_ttl_minutes=int(env.get("PEERLY_TOKEN_TTL_MINUTES", "15")),
             require_auth=env.get("PEERLY_REQUIRE_AUTH", "true").strip().lower() not in ("0", "false", "no"),
+            role_extractor=env.get("PEERLY_ROLE_EXTRACTOR", "keyword").strip().lower(),
         )

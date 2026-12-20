@@ -45,7 +45,7 @@ class RecordingSender:
 
 
 class Env:
-    def __init__(self, require_auth=True):
+    def __init__(self, require_auth=True, extractor=None):
         self.clock = Clock()
         self.sender = RecordingSender()
         self.repo = InMemoryStudentRepository()
@@ -57,7 +57,7 @@ class Env:
             MockStudentVerifier(SALT), self.repo, OtpStore(SALT, self.clock), self.sender,
             TokenIssuer(SECRET, 900), self.clock,
         )
-        self.client = TestClient(create_app(self.settings, self.service))
+        self.client = TestClient(create_app(self.settings, self.service, extractor))
 
     def ask_code(self, email=EMAIL):
         return self.client.post("/auth/request-code", json={"email": email})
@@ -333,3 +333,49 @@ def test_console_sender_refuses_to_run_outside_development():
     DevConsoleSender("development")
     with pytest.raises(RuntimeError):
         DevConsoleSender("production")
+
+
+# ---------------- /roles ----------------
+
+class _FixedExtractor:
+    def __init__(self, roles, name="fixed"):
+        self.roles, self.name = roles, name
+
+    def extract(self, idea):
+        if self.roles is None:
+            raise RuntimeError("model is down")
+        return list(self.roles)
+
+
+def test_roles_needs_login_and_returns_roles():
+    env = Env()
+    body = {"idea": "A chatbot that summarises lecture notes"}
+    assert env.client.post("/roles", json=body).status_code == 401
+    ok = env.client.post("/roles", json=body, headers=env.auth(env.token()))
+    assert ok.status_code == 200
+    data = ok.json()
+    assert data["source"] == "keyword rules" and "NLP engineer" in data["roles"]
+
+
+def test_roles_uses_the_model_when_it_answers_well():
+    env = Env(extractor=_FixedExtractor(["Backend", "Designer"], "ollama:qwen"))
+    res = env.client.post("/roles", json={"idea": "anything at all"}, headers=env.auth(env.token()))
+    assert res.json() == {"roles": ["Backend", "Designer"], "source": "ollama:qwen"}
+
+
+@pytest.mark.parametrize("answer", [None, ["Backend"], []])
+def test_roles_falls_back_to_keywords_and_says_so(answer):
+    env = Env(extractor=_FixedExtractor(answer, "ollama:qwen"))
+    res = env.client.post("/roles", json={"idea": "A web dashboard"}, headers=env.auth(env.token()))
+    data = res.json()
+    assert res.status_code == 200 and data["source"] == "keyword rules" and len(data["roles"]) >= 2
+
+
+def test_cors_allows_the_delete_request_from_the_frontend():
+    env = Env()
+    res = env.client.options(
+        "/me",
+        headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "DELETE",
+                 "Access-Control-Request-Headers": "authorization"},
+    )
+    assert res.status_code == 200 and "DELETE" in res.headers["access-control-allow-methods"]
