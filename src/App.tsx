@@ -3,10 +3,14 @@ import { Link, Route, Routes, useLocation } from 'react-router';
 import { Nav } from './components/Nav';
 import { BackButton } from './components/BackButton';
 import { ThemeProvider, useTheme } from './lib/theme';
+import { AuthProvider } from './lib/auth';
+import { RequireLogin } from './components/RequireLogin';
 import { PeerlyIntro } from './components/branding/PeerlyIntro';
 import { HomePage } from './pages/HomePage';
 import { TeamBuilderPage } from './pages/TeamBuilderPage';
 import { CommunityPage } from './pages/CommunityPage';
+import { LoginPage } from './pages/LoginPage';
+import { AccountPage } from './pages/AccountPage';
 
 const INTRO_SEEN_KEY = 'peerly_intro_seen';
 
@@ -58,7 +62,9 @@ function Shell() {
         <main id="main" className="relative flex-1">
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/team-builder" element={<TeamBuilderPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/account" element={<RequireLogin><AccountPage /></RequireLogin>} />
+            <Route path="/team-builder" element={<RequireLogin><TeamBuilderPage /></RequireLogin>} />
             <Route path="/community" element={<CommunityPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
@@ -74,7 +80,9 @@ function Shell() {
 export default function App() {
   return (
     <ThemeProvider>
-      <Shell />
+      <AuthProvider>
+        <Shell />
+      </AuthProvider>
     </ThemeProvider>
   );
 }

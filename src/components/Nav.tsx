@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router';
 import { PeerlyLogo } from './branding/PeerlyLogo';
 import { useTheme } from '../lib/theme';
+import { useAuth } from '../lib/auth';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-2 text-[12px] font-medium uppercase tracking-wide transition-colors ${
@@ -13,6 +14,7 @@ interface NavProps {
 
 export function Nav({ onReplayIntro }: NavProps) {
   const { theme, toggle } = useTheme();
+  const { apiOn, me } = useAuth();
   return (
     <header className="sticky top-0 z-40 w-full border-b border-line bg-base/95">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-6 py-4 sm:px-10">
@@ -22,6 +24,9 @@ export function Nav({ onReplayIntro }: NavProps) {
         <nav aria-label="Main" className="flex items-center gap-1 sm:gap-3">
           <NavLink to="/team-builder" className={linkClass}>Team Builder</NavLink>
           <NavLink to="/community" className={linkClass}>Community</NavLink>
+          {apiOn && (me
+            ? <NavLink to="/account" className={linkClass}>Account</NavLink>
+            : <NavLink to="/login" className={linkClass}>Log in</NavLink>)}
           <button
             type="button"
             onClick={toggle}
