@@ -62,6 +62,7 @@ class AuthService:
         sender: EmailSender,
         tokens: TokenIssuer,
         clock: Callable[[], float] = time.monotonic,
+        ip_limit_scale: int = 1,
     ) -> None:
         self._verifier = verifier
         self._repo = repo
@@ -70,9 +71,13 @@ class AuthService:
         self._tokens = tokens
         window = 15 * 60
         self._code_requests_per_email = RateLimiter(3, window, clock)
-        self._code_requests_per_ip = RateLimiter(10, window, clock)
-        self._verify_tries_per_ip = RateLimiter(30, window, clock)
+        self._code_requests_per_ip = RateLimiter(10 * ip_limit_scale, window, clock)
+        self._verify_tries_per_ip = RateLimiter(30 * ip_limit_scale, window, clock)
         self._revoked: set[str] = set()   # logged-out token ids (tokens are short-lived anyway)
+
+    @property
+    def sender(self) -> EmailSender:
+        return self._sender
 
     # --- step 1 -------------------------------------------------------------------------
     def request_code(self, email: str, ip: str) -> None:

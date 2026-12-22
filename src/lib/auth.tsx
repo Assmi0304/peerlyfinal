@@ -12,7 +12,8 @@ interface AuthValue {
   /** false in the offline demo: there is no server, so no login is needed. */
   apiOn: boolean;
   me: Me | null;
-  requestCode: (email: string) => Promise<void>;
+  /** Returns the code only on the public simulation demo, where the server shows it on screen. */
+  requestCode: (email: string) => Promise<string | undefined>;
   verifyCode: (email: string, code: string, consent: boolean) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -31,7 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const requestCode = useCallback(async (email: string) => {
-    await apiFetch('/auth/request-code', { method: 'POST', body: { email: email.trim() } });
+    const res = await apiFetch<{ demo_code?: string }>('/auth/request-code', { method: 'POST', body: { email: email.trim() } });
+    return res.demo_code;
   }, []);
 
   const verifyCode = useCallback(async (email: string, code: string, consent: boolean) => {

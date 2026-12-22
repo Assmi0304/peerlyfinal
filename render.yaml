@@ -1,0 +1,33 @@
+# Render Blueprint for the PUBLIC SIMULATION demo (fictional students only).
+# Secrets are NOT in this file: Render generates them (generateValue) or you type them in the dashboard.
+services:
+  - type: web
+    name: peerly-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PEERLY_JWT_SECRET
+        generateValue: true
+      - key: PEERLY_ROLL_SALT
+        generateValue: true
+      - key: PEERLY_DEMO_SHOW_CODE      # simulation only; NEVER true for a real pilot
+        value: "true"
+      - key: ALLOWED_ORIGINS            # set to your frontend address after it is created
+        sync: false
+  - type: web
+    name: peerly-web
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite                   # lets /login and /results open directly
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL          # set to your backend address, then redeploy the site
+        sync: false
