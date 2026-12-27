@@ -50,6 +50,9 @@ class Settings:
     roll_salt: str = field(default="", repr=False)    # salt for hashing roll numbers and codes
     token_ttl_minutes: int = 15
     require_auth: bool = True                         # /match and /roles need a logged-in student
+    storage: str = "memory"                           # "memory" (restart forgets everyone) or "supabase"
+    supabase_url: str = ""
+    supabase_service_key: str = field(default="", repr=False)   # SERVER ONLY, skips row-level security
     trust_proxy: bool = False                         # behind Render's proxy: read the real client address
     ip_limit_scale: int = 1                           # >1 ONLY during a load test from one machine
     demo_show_code: bool = False                      # PUBLIC SIMULATION ONLY: show the code on screen
@@ -72,6 +75,11 @@ class Settings:
             # Development and tests: a random secret per start. Tokens stop working on restart.
             jwt_secret = jwt_secret or secrets.token_urlsafe(32)
             roll_salt = roll_salt or secrets.token_urlsafe(32)
+        storage = env.get("PEERLY_STORAGE", "memory").strip().lower()
+        if storage not in ("memory", "supabase"):
+            raise ValueError("PEERLY_STORAGE must be memory or supabase")
+        if storage == "supabase" and not (env.get("SUPABASE_URL") and env.get("SUPABASE_SERVICE_ROLE_KEY")):
+            raise ValueError("PEERLY_STORAGE=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")
         if len(jwt_secret) < MIN_SECRET_LEN:
             raise ValueError(f"PEERLY_JWT_SECRET must be at least {MIN_SECRET_LEN} characters")
         return cls(
@@ -82,6 +90,9 @@ class Settings:
             roll_salt=roll_salt,
             token_ttl_minutes=int(env.get("PEERLY_TOKEN_TTL_MINUTES", "15")),
             require_auth=env.get("PEERLY_REQUIRE_AUTH", "true").strip().lower() not in ("0", "false", "no"),
+            storage=storage,
+            supabase_url=env.get("SUPABASE_URL", "").strip(),
+            supabase_service_key=env.get("SUPABASE_SERVICE_ROLE_KEY", "").strip(),
             trust_proxy=env.get("PEERLY_TRUST_PROXY", "false").strip().lower() in ("1", "true", "yes"),
             ip_limit_scale=max(1, int(env.get("PEERLY_IP_LIMIT_SCALE", "1"))),
             demo_show_code=env.get("PEERLY_DEMO_SHOW_CODE", "false").strip().lower() in ("1", "true", "yes"),

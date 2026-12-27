@@ -35,3 +35,10 @@ Physical access to the server, attacks on Supabase or Render themselves, the col
 - Demo shows login codes on screen: allowed only with `PEERLY_DEMO_SHOW_CODE=true`, only fictional students, labelled in the UI. A real pilot must keep it off. Status: mitigated by flag + tests.
 - Behind a proxy all users share one address: fixed with `PEERLY_TRUST_PROXY` reading the last `X-Forwarded-For` entry (forged earlier entries ignored). Status: mitigated, tested.
 - `PEERLY_IP_LIMIT_SCALE` weakens limits; load test only, remove afterwards. Status: accepted, documented.
+
+## Added in Step 6d (database storage)
+- Service-role key skips RLS: server environment only, hidden from repr, never sent to the browser; database error bodies are not passed to users. Status: mitigated, tested with a fake database.
+- Restarts logged everyone out and forgot logouts: now stored in Supabase when `PEERLY_STORAGE=supabase`. Status: mitigated, tested.
+- OTP try counter is raised with a conditional update, so parallel guesses cannot share one try. Status: mitigated, tested.
+- Rate limits are still in memory (reset on restart, per server). Status: open, acceptable for one demo server.
+- NOT yet verified against a real Supabase project (my workspace cannot reach it). Status: open until you run the check in docs/STEP6D.md.

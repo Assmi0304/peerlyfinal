@@ -17,6 +17,12 @@ services:
         generateValue: true
       - key: PEERLY_DEMO_SHOW_CODE      # simulation only; NEVER true for a real pilot
         value: "true"
+      - key: PEERLY_STORAGE             # memory = restart forgets everyone; supabase = kept in the database
+        value: memory                   # change to supabase after running 0003 and adding the two keys below
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY  # SERVER ONLY. Paste in the Render dashboard, never in git or chat
+        sync: false
       - key: ALLOWED_ORIGINS            # set to your frontend address after it is created
         sync: false
   - type: web

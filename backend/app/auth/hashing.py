@@ -23,6 +23,10 @@ def hash_code(email: str, code: str, salt: str) -> str:
     return _h(salt, "code", f"{normalise_email(email)}|{code}")
 
 
+def hash_email(email: str, salt: str) -> str:
+    return _h(salt, "email", normalise_email(email))
+
+
 def safe_equal(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode(), b.encode())
 
