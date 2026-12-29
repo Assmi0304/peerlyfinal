@@ -13,7 +13,7 @@ Peerly never asks for an ERP password. See `PHASE.md` for the current status.
 
 | Folder | What |
 |---|---|
-| `src/` | Frontend: React 19, Vite, TypeScript, Tailwind. Home, Team Builder, Community; cream and dark looks. |
+| `src/` | Frontend: React 19, Vite, TypeScript, Tailwind. Home, Team Builder, Community, Login, Account, Pilot, Results; cream and dark looks. |
 | `backend/` | FastAPI service: matching (CP-SAT), embeddings, risk model, role extraction, login. |
 | `supabase/migrations/` | Database schema (pgvector) and row-level security. |
 | `docs/` | One doc per build step, the threat model, and the pilot letter and consent form. |
@@ -38,6 +38,7 @@ npm run build
 npm run dev
 ```
 The frontend shows an offline demo team until `VITE_API_BASE_URL` points at the backend.
+To run both together with login, see `docs/STEP6A.md`. To deploy the public demo, see `docs/STEP6C.md`; to keep accounts in Supabase, see `docs/STEP6D.md`.
 
 ## Evaluation commands (from `backend/`)
 ```

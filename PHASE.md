@@ -9,8 +9,11 @@ has a doc in `docs/` with run steps.
 | 2 | Matching core: synthetic data, one score formula, CP-SAT optimiser | Done (`docs/STEP2.md`) |
 | 3 | Evaluation study: four baselines, Table 1, real embeddings | Done |
 | 4 | Risk model, embedding fine-tuning, role extraction | Code merged; Qwen and Colab numbers still to measure (`docs/STEP4.md`) |
-| 5 | Login and security: mock verifier, one-time codes, sessions, RLS file | Merged; RLS file not yet run on a real Supabase project (`docs/STEP5.md`, `docs/THREAT_MODEL.md`) |
-| 6 | Frontend login, pilot module, deployment | Planned (`docs/STEP6_PLAN.md`) |
+| 5 | Login and security: mock verifier, one-time codes, sessions, RLS file | Merged; RLS run on the real Supabase project (`docs/STEP5.md`, `docs/THREAT_MODEL.md`) |
+| 6a | Login page, account page, Team Builder on real `/match` and `/roles` | Merged (`docs/STEP6A.md`) |
+| 6b | Pilot page and results page (synthetic, labelled) | Merged (`docs/STEP6B.md`) |
+| 6c | Render deploy files, demo code box, load test | Code ready on a branch; Render run and load-test numbers still to do (`docs/STEP6C.md`) |
+| 6d | Accounts in Supabase (opt-in) | Code ready on a branch; untested on a real project (`docs/STEP6D.md`) |
 | 7 | Paper, deck, demo | Not started |
 
 ## Frontend
