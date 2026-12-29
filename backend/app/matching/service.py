@@ -10,7 +10,7 @@ from ..risk.features import as_row, team_features
 from ..risk.model import RiskModel, load_default
 from . import score, synthetic
 from .models import Project, Student
-from .optimiser import optimise_team
+from .optimiser import optimise_teams
 
 
 @lru_cache(maxsize=1)
@@ -53,16 +53,44 @@ def reasons(team: dict[str, Student], project: Project, breakdown: dict[str, flo
     return out
 
 
-def match_project(idea: str, role_names: list[str], students: list[Student] | None = None) -> dict:
-    project = Project(id="request", idea=idea, roles=tuple(synthetic.make_role(r, _embedder()) for r in role_names))
-    pool = list(students) if students is not None else list(demo_cohort())
-    team = optimise_team(pool, project)
+def chemistry(team: dict[str, Student]) -> list[dict]:
+    """Every pair in the team: shared free slots and work-style closeness, with a plain sentence."""
+    out = []
+    names = list(team)
+    for i, ra in enumerate(names):
+        for rb in names[i + 1:]:
+            a, b = team[ra], team[rb]
+            slots = score.overlap_slots(a, b)
+            style = score.style_fit(a, b)
+            label = "strong" if slots >= 6 and style >= 0.8 else "ok" if slots >= 3 and style >= 0.65 else "weak"
+            out.append({
+                "a": {"role": ra, "student_id": a.id}, "b": {"role": rb, "student_id": b.id},
+                "shared_slots": slots, "style_match": round(style, 3), "label": label,
+                "summary": f"{ra} and {rb} share {slots} free slots a week; work styles {style:.0%} alike.",
+            })
+    return out
+
+
+def _option(team: dict[str, Student], project: Project, best: dict[str, Student] | None) -> dict:
     breakdown = score.team_score(team, project, DEFAULT_WEIGHTS)
+    changed = [] if best is None else [r.name for r in project.roles if team[r.name].id != best[r.name].id]
     return {
         "members": [{"role": r.name, "student_id": team[r.name].id} for r in project.roles],
         "score": round(breakdown["total"], 4),
         "breakdown": {k: round(v, 4) for k, v in breakdown.items() if k != "total"},
         "reasons": reasons(team, project, breakdown),
         "risk": risk_report(team, project),
-        "data_is_synthetic": students is None,
+        "chemistry": chemistry(team),
+        "differs_in": changed,   # roles filled by a different person than option 1
     }
+
+
+def match_project(idea: str, role_names: list[str], students: list[Student] | None = None, n_options: int = 3) -> dict:
+    project = Project(id="request", idea=idea, roles=tuple(synthetic.make_role(r, _embedder()) for r in role_names))
+    pool = list(students) if students is not None else list(demo_cohort())
+    teams = optimise_teams(pool, project, n_teams=n_options)
+    teams.sort(key=lambda t: score.team_score(t, project, DEFAULT_WEIGHTS)["total"], reverse=True)
+    options = [_option(t, project, teams[0] if i else None) for i, t in enumerate(teams)]
+    # Top-level fields are option 1, so older callers keep working.
+    return {**{k: v for k, v in options[0].items() if k != "differs_in"}, "options": options,
+            "data_is_synthetic": students is None}

@@ -243,3 +243,65 @@ def test_aggregate_mean_and_std():
     assert out["avg_score"] == pytest.approx(0.3) and out["avg_score_std"] == pytest.approx(0.1)
     assert out["n_seeds"] == 2
     assert "±" in evaluate.to_markdown_agg([out], "meta")
+
+
+# --- Step 7a: three different options, chemistry ------------------------------------------------
+def _three_roles():
+    return ["Frontend", "Backend", "Designer"]
+
+
+def test_three_options_are_valid_different_and_best_first():
+    pytest.importorskip("ortools")
+    from app.matching import service
+    out = service.match_project("A web app", _three_roles())
+    opts = out["options"]
+    assert len(opts) == 3
+    scores = [o["score"] for o in opts]
+    assert scores == sorted(scores, reverse=True)
+    sets = [frozenset(m["student_id"] for m in o["members"]) for o in opts]
+    assert len(set(sets)) == 3                                  # every option has a different set of people
+    for o in opts:
+        assert len({m["student_id"] for m in o["members"]}) == len(o["members"])   # nobody twice
+        assert o["risk"] is not None and len(o["chemistry"]) == 3                  # 3 roles -> 3 pairs
+
+
+def test_option_one_equals_the_old_single_answer_and_top_level_mirrors_it():
+    pytest.importorskip("ortools")
+    from app.matching import service
+    from app.matching.optimiser import optimise_team
+    roles = _three_roles()
+    out = service.match_project("A web app", roles)
+    project = Project("request", "A web app", tuple(synthetic.make_role(r, service._embedder()) for r in roles))
+    single = optimise_team(list(service.demo_cohort()), project)
+    assert out["options"][0]["members"] == [{"role": r, "student_id": single[r].id} for r in roles]
+    assert out["members"] == out["options"][0]["members"] and out["score"] == out["options"][0]["score"]
+    assert out["options"][0]["differs_in"] == []
+
+
+def test_differs_in_names_the_roles_that_changed_and_is_never_empty_for_later_options():
+    pytest.importorskip("ortools")
+    from app.matching import service
+    opts = service.match_project("A web app", _three_roles())["options"]
+    first = {m["role"]: m["student_id"] for m in opts[0]["members"]}
+    for o in opts[1:]:
+        now = {m["role"]: m["student_id"] for m in o["members"]}
+        assert o["differs_in"] and set(o["differs_in"]) == {r for r in now if now[r] != first[r]}
+
+
+def test_fewer_options_come_back_when_not_enough_valid_teams_exist():
+    pytest.importorskip("ortools")
+    from app.matching.optimiser import optimise_teams
+    students = synthetic.make_students(3, seed=3, profile="easy")       # exactly one possible set of 3 people
+    p = Project("p", "x", tuple(synthetic.make_role(r) for r in _three_roles()))
+    teams = optimise_teams(students, p, n_teams=3)
+    assert 1 <= len(teams) <= 3 and len({frozenset(s.id for s in t.values()) for t in teams}) == len(teams)
+
+
+def test_chemistry_numbers_match_the_score_functions():
+    students = synthetic.make_students(6, seed=1, profile="easy")
+    team = {"Frontend": students[0], "Backend": students[1]}
+    from app.matching import service
+    (pair,) = service.chemistry(team)
+    assert pair["shared_slots"] == score.overlap_slots(students[0], students[1])
+    assert pair["style_match"] == pytest.approx(score.style_fit(students[0], students[1]), abs=1e-3)
+    assert pair["label"] in ("strong", "ok", "weak") and "Frontend and Backend" in pair["summary"]
