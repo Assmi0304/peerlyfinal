@@ -79,7 +79,7 @@ describe('login and server mode', () => {
     await user.click(screen.getByRole('button', { name: /suggest roles/i }));
     expect(await screen.findByText(/using keyword rules/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /find my team/i }));
-    expect(await screen.findByTestId('risk')).toHaveTextContent(/high/i);
+    expect(await screen.findByTestId('health')).toHaveTextContent(/at risk/i);
     expect(screen.getByText(/few shared free slots/i)).toBeInTheDocument();
 
     const match = calls.find((c) => c.path === 'POST /match')!;

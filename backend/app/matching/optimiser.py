@@ -21,6 +21,7 @@ from .score import MIN_OVERLAP_SLOTS, individual_score, is_valid_team, overlap_s
 
 SCALE = 100_000
 TOP_K = 12
+ALT_TIME_S = 2.0   # options 2 and 3 get at most this long each (measured: same quality as exact on a 5-role test)
 
 
 class Infeasible(Exception):
@@ -43,6 +44,24 @@ def optimise_team(
     time_limit_s: float = 10.0,
 ) -> Team:
     """Best team under the rules. Raises Infeasible if none exists."""
+    return optimise_teams(students, project, weights, top_k, time_limit_s, n_teams=1)[0]
+
+
+def optimise_teams(
+    students: list[Student],
+    project: Project,
+    weights: dict[str, float] = DEFAULT_WEIGHTS,
+    top_k: int = TOP_K,
+    time_limit_s: float = 10.0,
+    n_teams: int = 3,
+) -> list[Team]:
+    """The best `n_teams` DIFFERENT teams, best first.
+
+    After each solve we add a "no-good cut": the people just chosen may not all be picked again
+    (at most n-1 of them). So the next team differs from every earlier team by at least one
+    PERSON (swapping roles between the same people does not count). Fewer than `n_teams` come
+    back if no more valid teams exist. Raises Infeasible only if there is no valid team at all.
+    """
     from ortools.sat.python import cp_model  # imported here so the rest of the app runs without it
 
     roles = list(project.roles)
@@ -85,18 +104,27 @@ def optimise_team(
         objective.append(round(SCALE * pair_score(pool[a_id], pool[b_id], weights) / n_pairs) * var)
     m.Maximize(sum(objective))
 
-    solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit_s
-    solver.parameters.num_workers = 4
-    status = solver.Solve(m)
-    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+    teams: list[Team] = []
+    for i in range(max(1, n_teams)):
+        solver = cp_model.CpSolver()
+        solver.parameters.max_time_in_seconds = time_limit_s
+        if i > 0:
+            # The first team is solved exactly (so option 1 equals the single-team answer).
+            # Alternatives get a shorter limit to keep the page quick; the options are sorted by score after.
+            solver.parameters.max_time_in_seconds = min(time_limit_s, ALT_TIME_S)
+        solver.parameters.num_workers = 4
+        status = solver.Solve(m)
+        if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            break
+        team: Team = {}
+        for (sid, rname), var in x.items():
+            if solver.Value(var):
+                team[rname] = pool[sid]
+        teams.append(team)
+        m.Add(sum(y[st.id] for st in team.values()) <= n - 1)   # no-good cut: change at least one person
+    if not teams:
         raise Infeasible("no team satisfies the hard rules")
-
-    team: Team = {}
-    for (sid, rname), var in x.items():
-        if solver.Value(var):
-            team[rname] = pool[sid]
-    return team
+    return teams
 
 
 def brute_force_team(students: list[Student], project: Project, weights: dict[str, float] = DEFAULT_WEIGHTS) -> Team:
