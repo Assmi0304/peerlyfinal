@@ -10,6 +10,7 @@ from .auth.otp import OtpStore
 from .auth.repository import InMemoryStudentRepository, StudentRecord
 from .auth.sender import DevConsoleSender, ScreenCodeSender
 from .auth.hashing import normalise_email
+from .auth.supabase_store import SupabaseOtpStore, SupabaseRest, SupabaseRevocations, SupabaseStudentRepository
 from .auth.service import AuthError, AuthService, ConsentRequired, InvalidCode, RateLimited, Unauthorized
 from .auth.tokens import TokenIssuer
 from .auth.verifier import MockStudentVerifier
@@ -39,12 +40,22 @@ class CodeVerify(BaseModel):
     consent: bool = False   # must be true the first time (creating an account)
 
 
-def build_auth_service(settings: Settings) -> AuthService:
-    """Development wiring: fictional students, in-memory accounts, codes printed to the terminal."""
+def build_auth_service(settings: Settings, db_transport=None) -> AuthService:
+    """Fictional students. Accounts, codes and logouts live in memory, or in Supabase when
+    PEERLY_STORAGE=supabase. `db_transport` is only for tests."""
+    ttl = settings.token_ttl_minutes * 60
+    if settings.storage == "supabase":
+        db = SupabaseRest(settings.supabase_url, settings.supabase_service_key, db_transport)
+        repo = SupabaseStudentRepository(db)
+        otp = SupabaseOtpStore(settings.roll_salt, db)
+        revocations = SupabaseRevocations(db, ttl)
+    else:
+        repo, otp, revocations = InMemoryStudentRepository(), OtpStore(settings.roll_salt), None
     return AuthService(
         verifier=MockStudentVerifier(settings.roll_salt),
-        repo=InMemoryStudentRepository(),
-        otp=OtpStore(settings.roll_salt),
+        repo=repo,
+        otp=otp,
+        revocations=revocations,
         sender=ScreenCodeSender(True) if settings.demo_show_code else DevConsoleSender(settings.app_env),
         tokens=TokenIssuer(settings.jwt_secret, settings.token_ttl_minutes * 60),
         ip_limit_scale=settings.ip_limit_scale,
@@ -96,7 +107,7 @@ def create_app(
 
     @app.get("/health")
     def health() -> dict[str, object]:
-        return {**build_health(settings), "demo_show_code": settings.demo_show_code}
+        return {**build_health(settings), "demo_show_code": settings.demo_show_code, "storage": settings.storage}
 
     def client_ip(request: Request) -> str:
         if settings.trust_proxy:

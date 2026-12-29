@@ -63,6 +63,7 @@ class AuthService:
         tokens: TokenIssuer,
         clock: Callable[[], float] = time.monotonic,
         ip_limit_scale: int = 1,
+        revocations: "set[str] | None" = None,
     ) -> None:
         self._verifier = verifier
         self._repo = repo
@@ -73,7 +74,9 @@ class AuthService:
         self._code_requests_per_email = RateLimiter(3, window, clock)
         self._code_requests_per_ip = RateLimiter(10 * ip_limit_scale, window, clock)
         self._verify_tries_per_ip = RateLimiter(30 * ip_limit_scale, window, clock)
-        self._revoked: set[str] = set()   # logged-out token ids (tokens are short-lived anyway)
+        # logged-out token ids (tokens are short-lived anyway). Anything with `in` and `.add` works,
+        # so production can keep them in the database and survive a restart.
+        self._revoked = revocations if revocations is not None else set()
 
     @property
     def sender(self) -> EmailSender:
