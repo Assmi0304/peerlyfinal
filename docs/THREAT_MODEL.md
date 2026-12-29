@@ -30,3 +30,8 @@ Scope: the Peerly API, the Supabase database and the student login.
 
 ## Out of scope (say so honestly)
 Physical access to the server, attacks on Supabase or Render themselves, the college's own ERP security, and a student whose college email is already hacked.
+
+## Added in Step 6c (public demo)
+- Demo shows login codes on screen: allowed only with `PEERLY_DEMO_SHOW_CODE=true`, only fictional students, labelled in the UI. A real pilot must keep it off. Status: mitigated by flag + tests.
+- Behind a proxy all users share one address: fixed with `PEERLY_TRUST_PROXY` reading the last `X-Forwarded-For` entry (forged earlier entries ignored). Status: mitigated, tested.
+- `PEERLY_IP_LIMIT_SCALE` weakens limits; load test only, remove afterwards. Status: accepted, documented.

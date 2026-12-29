@@ -379,3 +379,80 @@ def test_cors_allows_the_delete_request_from_the_frontend():
                  "Access-Control-Request-Headers": "authorization"},
     )
     assert res.status_code == 200 and "DELETE" in res.headers["access-control-allow-methods"]
+
+
+# --- public demo: show the code on screen (simulation only) ---------------------------------
+import pytest  # noqa: E402
+from app.auth.sender import ScreenCodeSender  # noqa: E402
+from app.main import build_auth_service  # noqa: E402
+
+
+def _demo_client(show: bool):
+    env = {"PEERLY_JWT_SECRET": SECRET, "PEERLY_ROLL_SALT": SALT, "APP_ENV": "production",
+           "PEERLY_DEMO_SHOW_CODE": "true" if show else "false"}
+    settings = Settings.from_env(env)
+    return TestClient(create_app(settings, build_auth_service(settings)))
+
+
+def test_demo_mode_shows_the_code_once_and_it_logs_in():
+    client = _demo_client(True)
+    res = client.post("/auth/request-code", json={"email": EMAIL}).json()
+    assert len(res["demo_code"]) == 6
+    ok = client.post("/auth/verify-code", json={"email": EMAIL, "code": res["demo_code"], "consent": True})
+    assert ok.status_code == 200
+
+
+def test_demo_mode_shows_nothing_for_a_non_student():
+    res = _demo_client(True).post("/auth/request-code", json={"email": "nobody@example.com"}).json()
+    assert "demo_code" not in res
+
+
+def test_demo_code_is_not_shown_when_the_flag_is_off():
+    assert "demo_code" not in Env().ask_code().json()
+
+
+def test_production_without_demo_flag_refuses_to_use_the_console_sender():
+    settings = Settings.from_env({"PEERLY_JWT_SECRET": SECRET, "PEERLY_ROLL_SALT": SALT, "APP_ENV": "production"})
+    with pytest.raises(RuntimeError):
+        build_auth_service(settings)
+
+
+def test_screen_sender_refuses_unless_the_demo_flag_is_on_and_forgets_after_one_read():
+    with pytest.raises(RuntimeError):
+        ScreenCodeSender(False)
+    s = ScreenCodeSender(True)
+    s.send_code("a@b.c", "123456")
+    assert s.take("a@b.c") == "123456"
+    assert s.take("a@b.c") is None
+
+
+def test_health_reports_the_demo_flag():
+    assert _demo_client(True).get("/health").json()["demo_show_code"] is True
+
+
+def test_behind_a_trusted_proxy_each_real_client_gets_its_own_limit_and_forged_entries_are_ignored():
+    settings = Settings.from_env({"PEERLY_JWT_SECRET": SECRET, "PEERLY_ROLL_SALT": SALT,
+                                  "APP_ENV": "production", "PEERLY_DEMO_SHOW_CODE": "true",
+                                  "PEERLY_TRUST_PROXY": "true"})
+    client = TestClient(create_app(settings, build_auth_service(settings)))
+    # 10 different emails from client A fill A's per-IP allowance of 10
+    for i in range(10):
+        r = client.post("/auth/request-code", json={"email": f"sim{i+1:04d}@students.peerly-sim.example"},
+                        headers={"X-Forwarded-For": "6.6.6.6, 1.1.1.1"})   # 6.6.6.6 is forged, ignored
+        assert r.status_code == 200
+    again = client.post("/auth/request-code", json={"email": "sim0050@students.peerly-sim.example"},
+                        headers={"X-Forwarded-For": "7.7.7.7, 1.1.1.1"})   # new forged value, same real client
+    assert again.status_code == 429
+    other = client.post("/auth/request-code", json={"email": "sim0051@students.peerly-sim.example"},
+                        headers={"X-Forwarded-For": "2.2.2.2"})            # a different real client
+    assert other.status_code == 200
+
+
+def test_proxy_headers_are_ignored_unless_trusted():
+    env = Env()
+    for i in range(10):
+        env.client.post("/auth/request-code", json={"email": f"sim{i+1:04d}@students.peerly-sim.example"},
+                        headers={"X-Forwarded-For": f"9.9.9.{i}"})
+    r = env.client.post("/auth/request-code", json={"email": "sim0050@students.peerly-sim.example"},
+                        headers={"X-Forwarded-For": "8.8.8.8"})
+    assert r.status_code == 429

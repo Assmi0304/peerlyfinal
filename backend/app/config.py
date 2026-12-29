@@ -50,6 +50,9 @@ class Settings:
     roll_salt: str = field(default="", repr=False)    # salt for hashing roll numbers and codes
     token_ttl_minutes: int = 15
     require_auth: bool = True                         # /match and /roles need a logged-in student
+    trust_proxy: bool = False                         # behind Render's proxy: read the real client address
+    ip_limit_scale: int = 1                           # >1 ONLY during a load test from one machine
+    demo_show_code: bool = False                      # PUBLIC SIMULATION ONLY: show the code on screen
     role_extractor: str = "keyword"                   # "keyword" or "ollama" (Qwen2.5 on this machine)
 
     @classmethod
@@ -79,5 +82,8 @@ class Settings:
             roll_salt=roll_salt,
             token_ttl_minutes=int(env.get("PEERLY_TOKEN_TTL_MINUTES", "15")),
             require_auth=env.get("PEERLY_REQUIRE_AUTH", "true").strip().lower() not in ("0", "false", "no"),
+            trust_proxy=env.get("PEERLY_TRUST_PROXY", "false").strip().lower() in ("1", "true", "yes"),
+            ip_limit_scale=max(1, int(env.get("PEERLY_IP_LIMIT_SCALE", "1"))),
+            demo_show_code=env.get("PEERLY_DEMO_SHOW_CODE", "false").strip().lower() in ("1", "true", "yes"),
             role_extractor=env.get("PEERLY_ROLE_EXTRACTOR", "keyword").strip().lower(),
         )

@@ -86,6 +86,17 @@ describe('login and server mode', () => {
     expect((match.init.headers as Record<string, string>).Authorization).toBe('Bearer tok123');
   });
 
+  it('shows the code in a marked simulation box when the demo server sends it', async () => {
+    const user = userEvent.setup();
+    mockServer({ 'POST /auth/request-code': () => ({ body: { status: 'ok', demo_code: '482913' } }) });
+    renderAt('/login');
+    await user.type(screen.getByLabelText(/college email/i), 'sim0001@students.peerly-sim.example');
+    await user.click(screen.getByRole('button', { name: /send me a code/i }));
+    const box = await screen.findByTestId('demo-code');
+    expect(box).toHaveTextContent(/simulation only/i);
+    expect(box).toHaveTextContent('482913');
+  });
+
   it('shows the server message for a wrong code and stays on the code step', async () => {
     const user = userEvent.setup();
     mockServer({

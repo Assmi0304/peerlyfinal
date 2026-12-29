@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field
 
 from .auth.otp import OtpStore
 from .auth.repository import InMemoryStudentRepository, StudentRecord
-from .auth.sender import DevConsoleSender
+from .auth.sender import DevConsoleSender, ScreenCodeSender
+from .auth.hashing import normalise_email
 from .auth.service import AuthError, AuthService, ConsentRequired, InvalidCode, RateLimited, Unauthorized
 from .auth.tokens import TokenIssuer
 from .auth.verifier import MockStudentVerifier
@@ -44,8 +45,9 @@ def build_auth_service(settings: Settings) -> AuthService:
         verifier=MockStudentVerifier(settings.roll_salt),
         repo=InMemoryStudentRepository(),
         otp=OtpStore(settings.roll_salt),
-        sender=DevConsoleSender(settings.app_env),
+        sender=ScreenCodeSender(True) if settings.demo_show_code else DevConsoleSender(settings.app_env),
         tokens=TokenIssuer(settings.jwt_secret, settings.token_ttl_minutes * 60),
+        ip_limit_scale=settings.ip_limit_scale,
     )
 
 
@@ -94,9 +96,15 @@ def create_app(
 
     @app.get("/health")
     def health() -> dict[str, object]:
-        return build_health(settings)
+        return {**build_health(settings), "demo_show_code": settings.demo_show_code}
 
     def client_ip(request: Request) -> str:
+        if settings.trust_proxy:
+            # Behind Render's proxy every request looks like it comes from the proxy. The proxy
+            # appends the real client address LAST; earlier entries can be forged by the client.
+            forwarded = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+            if forwarded:
+                return forwarded
         return request.client.host if request.client else "unknown"
 
     @app.post("/auth/request-code")
@@ -106,7 +114,15 @@ def create_app(
         except AuthError as exc:
             raise _http(exc) from None
         # Same reply whether or not the email is a student.
-        return {"status": "If this email belongs to a student, a code has been sent."}
+        reply = {"status": "If this email belongs to a student, a code has been sent."}
+        sender = auth.sender
+        if settings.demo_show_code and isinstance(sender, ScreenCodeSender):
+            # Simulation only: the demo students are fictional and public, so showing the code
+            # (and so who is a student) leaks nothing real. Never enabled for a real pilot.
+            code = sender.take(normalise_email(req.email))
+            if code:
+                reply["demo_code"] = code
+        return reply
 
     @app.post("/auth/verify-code")
     def verify_code(req: CodeVerify, request: Request) -> dict:

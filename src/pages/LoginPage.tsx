@@ -17,6 +17,7 @@ export function LoginPage() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [demoCode, setDemoCode] = useState<string | undefined>();
 
   if (!apiOn) {
     return (
@@ -36,7 +37,7 @@ export function LoginPage() {
     setBusy(true);
     setError('');
     try {
-      await requestCode(email);
+      setDemoCode(await requestCode(email));
       setStep('code');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong.');
@@ -92,7 +93,15 @@ export function LoginPage() {
 
       {step === 'code' && (
         <form onSubmit={verify} className="mt-8">
-          <p className="text-soft">If that email belongs to a student, a code was sent. In this simulation the server shows it in its terminal.</p>
+          <p className="text-soft">If that email belongs to a student, a code was sent.</p>
+          {demoCode ? (
+            <p className="note mt-4" data-testid="demo-code">
+              <strong>Simulation only:</strong> this is a demo with fictional students, so the code is shown here. Your code is{' '}
+              <span className="font-mono text-xl font-bold tracking-widest">{demoCode}</span>. In a real pilot it goes to your own college inbox and is never shown on screen.
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-dim">In the local simulation the server prints the code in its terminal.</p>
+          )}
           <label htmlFor="code" className="mt-6 block font-semibold">6-digit code</label>
           <input
             id="code"
