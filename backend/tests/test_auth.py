@@ -103,7 +103,8 @@ def test_valid_registration_and_me(env):
     assert body["new_account"] is True and body["token_type"] == "bearer"
     me = env.client.get("/me", headers=env.auth(body["access_token"]))
     assert me.status_code == 200
-    assert set(me.json()) == {"id", "branch", "year", "consented_at"}   # never roll hash or email
+    assert set(me.json()) == {"id", "handle", "branch", "year", "consented_at"}   # never roll hash or email
+    assert me.json()["handle"] == "sim0001"                                     # pseudonymous cohort handle only
 
 
 def test_invalid_registration_gets_the_same_reply_and_no_code(env):

@@ -42,3 +42,11 @@ Physical access to the server, attacks on Supabase or Render themselves, the col
 - OTP try counter is raised with a conditional update, so parallel guesses cannot share one try. Status: mitigated, tested.
 - Rate limits are still in memory (reset on restart, per server). Status: open, acceptable for one demo server.
 - NOT yet verified against a real Supabase project (my workspace cannot reach it). Status: open until you run the check in docs/STEP6D.md.
+
+## Added in Step 7b (teams and team room)
+- Forged member lists: `POST /teams` takes ONLY a signed offer made by `/match` for that student (own audience, 1 hour), never a list typed by the client. Wrong owner, wrong secret, expired, login token and unknown/duplicate students are all refused. Status: mitigated, tested.
+- Seeing other teams: a team is visible only to its members; a stranger gets the same "not found" as for a missing id. Enforced in the backend; RLS is on with no policies so direct database access is blocked. Status: mitigated, tested.
+- Delete-my-data: removes team membership and clears the student's assignments and "created by". A team with nobody left is deleted. Status: mitigated, tested (memory and database versions).
+- Abuse limits: 100 tasks and 12 roles per team, title lengths capped. Status: mitigated.
+- Matched students join automatically in the simulation. A real pilot needs an invite and accept step. Status: open (not needed for fictional students).
+- Handles are pseudonyms (sim0047), not names, emails or roll numbers. Status: by design.

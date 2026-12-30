@@ -78,6 +78,11 @@ class AuthService:
         # so production can keep them in the database and survive a restart.
         self._revoked = revocations if revocations is not None else set()
 
+    def handle_for(self, record: StudentRecord) -> str | None:
+        """Cohort handle for a logged-in student (None if the verifier has no such idea)."""
+        fn = getattr(self._verifier, "handle_for", None)
+        return fn(record.roll_hash) if fn else None
+
     @property
     def sender(self) -> EmailSender:
         return self._sender

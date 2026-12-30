@@ -26,6 +26,7 @@ export function Nav({ onReplayIntro }: NavProps) {
           <NavLink to="/community" className={linkClass}>Community</NavLink>
           <NavLink to="/pilot" className={linkClass}>Pilot</NavLink>
           <NavLink to="/results" className={linkClass}>Results</NavLink>
+          {apiOn && me && <NavLink to="/teams" className={linkClass}>My teams</NavLink>}
           {apiOn && (me
             ? <NavLink to="/account" className={linkClass}>Account</NavLink>
             : <NavLink to="/login" className={linkClass}>Log in</NavLink>)}

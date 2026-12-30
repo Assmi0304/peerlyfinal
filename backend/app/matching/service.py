@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import lru_cache
 
 from ..config import DEFAULT_WEIGHTS
@@ -13,6 +14,9 @@ from .models import Project, Student
 from .optimiser import optimise_teams
 
 
+COHORT_SIZE = 100   # equals the number of fictional login accounts
+
+
 @lru_cache(maxsize=1)
 def _embedder():
     """Chosen by PEERLY_EMBEDDINGS. None keeps the old stand-in."""
@@ -22,7 +26,10 @@ def _embedder():
 @lru_cache(maxsize=1)
 def demo_cohort() -> tuple[Student, ...]:
     """Until real students are in Supabase, the API matches against a synthetic cohort."""
-    return tuple(synthetic.make_students(120, seed=0, profile="easy", embedder=_embedder()))
+    students = synthetic.make_students(COHORT_SIZE, seed=0, profile="easy", embedder=_embedder())
+    # Same handles as the fictional login accounts (sim0001 ... sim0100), so a matched student
+    # and a student who logs in are the same person in the simulation.
+    return tuple(replace(st, id=f"sim{i + 1:04d}") for i, st in enumerate(students))
 
 
 @lru_cache(maxsize=1)

@@ -18,6 +18,9 @@ from .config import Settings
 from .health import build_health
 from .matching import service
 from .matching.optimiser import Infeasible
+from .teams.api import build_router as build_team_router
+from .teams.options import sign_option
+from .teams.store import InMemoryTeamRepository, TeamRepository
 from .roles.extract import Extractor, KeywordExtractor, get_extractor
 
 
@@ -65,6 +68,13 @@ def build_auth_service(settings: Settings, db_transport=None) -> AuthService:
 _STATUS = {RateLimited: 429, InvalidCode: 400, ConsentRequired: 422, Unauthorized: 401}
 
 
+def build_team_repository(settings: Settings, db_transport=None) -> TeamRepository:
+    if settings.storage == "supabase":
+        from .teams.supabase_store import SupabaseTeamRepository
+        return SupabaseTeamRepository(SupabaseRest(settings.supabase_url, settings.supabase_service_key, db_transport))
+    return InMemoryTeamRepository()
+
+
 def _http(exc: AuthError) -> HTTPException:
     return HTTPException(status_code=_STATUS.get(type(exc), 400), detail=exc.public)
 
@@ -81,10 +91,12 @@ def create_app(
     settings: Settings | None = None,
     auth: AuthService | None = None,
     extractor: Extractor | None = None,
+    teams: TeamRepository | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     auth = auth or build_auth_service(settings)
     extractor = extractor or get_extractor(settings.role_extractor)
+    teams = teams if teams is not None else build_team_repository(settings)
     app = FastAPI(title="Peerly matching service", version="0.1.0")
     app.state.auth = auth
 
@@ -101,7 +113,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
-        allow_methods=["GET", "POST", "DELETE"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -154,14 +166,19 @@ def create_app(
     @app.get("/me")
     def me(student: StudentRecord = Depends(current_student)) -> dict:
         # Only what the student needs. Never the roll hash.
-        return {"id": student.id, "branch": student.branch, "year": student.year, "consented_at": student.consented_at}
+        return {"id": student.id, "handle": auth.handle_for(student), "branch": student.branch, "year": student.year,
+                "consented_at": student.consented_at}
 
     @app.delete("/me")
     def delete_me(request: Request) -> dict[str, str]:
+        token = _bearer(request)
         try:
-            auth.delete_account(_bearer(request))
+            handle = auth.handle_for(auth.authenticate(token))
+            auth.delete_account(token)
         except AuthError as exc:
             raise _http(exc) from None
+        if handle:
+            teams.remove_student(handle)   # memberships, assignments and chat go with the account
         return {"status": "your account and data were deleted"}
 
     @app.post("/roles", dependencies=[Depends(match_guard)])
@@ -177,15 +194,24 @@ def create_app(
             found, source = KeywordExtractor().extract(req.idea), "keyword rules"
         return {"roles": found, "source": source}
 
-    @app.post("/match", dependencies=[Depends(match_guard)])
-    def match(req: MatchRequest) -> dict:
+    @app.post("/match")
+    def match(req: MatchRequest, request: Request) -> dict:
+        student = current_student(request) if settings.require_auth else None
         bad = service.unknown_roles(req.roles)
         if bad or len(set(req.roles)) != len(req.roles):
             raise HTTPException(status_code=422, detail=f"unknown or repeated roles: {bad}")
         try:
-            return service.match_project(req.idea, req.roles)
+            out = service.match_project(req.idea, req.roles)
         except Infeasible:
             raise HTTPException(status_code=409, detail="no team satisfies the rules")
+        owner = auth.handle_for(student) if student else None
+        if owner:   # a signed offer the student can turn into a team room (see teams/options.py)
+            for opt in out["options"]:
+                opt["option_token"] = sign_option(settings.jwt_secret, owner, req.idea, opt["members"])
+            out["option_token"] = out["options"][0]["option_token"]
+        return out
+
+    app.include_router(build_team_router(teams, settings.jwt_secret, current_student, auth.handle_for))
 
     return app
 

@@ -41,6 +41,7 @@ export interface TeamOption {
   risk: Risk | null;
   chemistry: PairChemistry[];
   differsIn: string[];  // roles filled by someone different from option 1
+  token?: string;       // signed offer: lets the student turn this option into a team room
 }
 
 /** The answer to "find my team": up to 3 options, best first. The top-level fields are option 1. */
@@ -55,10 +56,11 @@ export interface Risk {
   reasons: string[];
 }
 
-const NAMES = [
-  'Kabir Shah', 'Meera Rao', 'Zoya Khan', 'Rohan Verma', 'Ananya Iyer', 'Aarav Mehta',
-  'Diya Sharma', 'Ishaan Gupta', 'Saanvi Joshi', 'Vihaan Singh', 'Tara Nair', 'Arjun Das',
+const FIRST = [
+  'Kabir', 'Meera', 'Zoya', 'Rohan', 'Ananya', 'Aarav', 'Diya', 'Ishaan', 'Saanvi', 'Vihaan',
+  'Tara', 'Arjun', 'Nisha', 'Dev', 'Kiara', 'Reyansh', 'Myra', 'Yash', 'Anika', 'Veer',
 ];
+const LAST = ['Shah', 'Rao', 'Khan', 'Verma', 'Iyer'];
 const ROLE_SKILLS: Record<string, string[]> = {
   Frontend: ['React', 'CSS', 'TypeScript'],
   Backend: ['FastAPI', 'SQL'],
@@ -95,15 +97,16 @@ export function suggestRoles(idea: string): RoleName[] {
   return ROLE_OPTIONS.filter((r) => picked.has(r)).slice(0, 4);
 }
 
-function person(role: string, id: string, index: number): Member {
+/** A fictional display name that depends only on the handle (sim0047), so it is the same everywhere. */
+export function person(role: string, id: string, _index = 0): Member {
   const digits = parseInt(id.replace(/\D/g, ''), 10);
-  const seed = Number.isFinite(digits) ? digits : index;
-  const name = NAMES[(seed + index) % NAMES.length];
+  const seed = Number.isFinite(digits) ? digits : 0;
+  const name = `${FIRST[seed % FIRST.length]} ${LAST[Math.floor(seed / FIRST.length) % LAST.length]}`;
   return {
     role,
     name,
     initials: name.split(' ').map((p) => p[0]).join(''),
-    tone: index % 5,
+    tone: seed % 5,
     skills: ROLE_SKILLS[role] ?? [],
   };
 }
@@ -122,16 +125,23 @@ interface ApiOption {
   breakdown: Record<string, number>;
   reasons: string[];
   risk?: Risk;
-  chemistry?: {
-    a: { role: string }; b: { role: string };
-    shared_slots: number; style_match: number; label: 'strong' | 'ok' | 'weak'; summary: string;
-  }[];
+  chemistry?: ApiChemistry[];
   differs_in?: string[];
+  option_token?: string;
 }
 
 interface ApiResponse extends ApiOption {
   options?: ApiOption[];
   data_is_synthetic?: boolean;
+}
+
+export interface ApiChemistry {
+  a: { role: string }; b: { role: string };
+  shared_slots: number; style_match: number; label: 'strong' | 'ok' | 'weak'; summary: string;
+}
+
+export function toChemistry(c: ApiChemistry): PairChemistry {
+  return { a: c.a.role, b: c.b.role, sharedSlots: c.shared_slots, styleMatch: c.style_match, label: c.label, summary: c.summary };
 }
 
 function toOption(o: ApiOption): TeamOption {
@@ -145,10 +155,9 @@ function toOption(o: ApiOption): TeamOption {
     })),
     reasons: o.reasons,
     risk: o.risk ?? null,
-    chemistry: (o.chemistry ?? []).map((c) => ({
-      a: c.a.role, b: c.b.role, sharedSlots: c.shared_slots, styleMatch: c.style_match, label: c.label, summary: c.summary,
-    })),
+    chemistry: (o.chemistry ?? []).map(toChemistry),
     differsIn: o.differs_in ?? [],
+    token: o.option_token,
   };
 }
 

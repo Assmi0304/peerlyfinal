@@ -8,7 +8,7 @@ from app.auth.supabase_store import (
 )
 from app.auth.verifier import VerifiedStudent
 from app.config import Settings
-from app.main import build_auth_service, create_app
+from app.main import build_auth_service, build_team_repository, create_app
 from tests.fake_supabase import FakeSupabase
 
 SECRET = "s" * 40
@@ -108,7 +108,8 @@ def full_client(fake):
         "PEERLY_DEMO_SHOW_CODE": "true", "PEERLY_STORAGE": "supabase",
         "SUPABASE_URL": "https://x.supabase.test", "SUPABASE_SERVICE_ROLE_KEY": "service-key-123",
     })
-    return settings, TestClient(create_app(settings, build_auth_service(settings, fake.transport)))
+    return settings, TestClient(create_app(settings, build_auth_service(settings, fake.transport),
+                                         teams=build_team_repository(settings, fake.transport)))
 
 
 def login(client):

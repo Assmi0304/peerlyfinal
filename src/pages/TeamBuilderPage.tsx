@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../lib/auth';
+import { ChemistryList, HealthCard } from '../components/TeamParts';
+import { HEALTH_STYLE } from '../lib/healthStyle';
+import { ApiError, apiBase } from '../lib/api';
+import { createTeam } from '../lib/teams';
 import { AuthRequiredError, fetchRoles, findTeam, healthLabel, ROLE_OPTIONS, type TeamResult } from '../lib/match';
 
 type Step = 'idea' | 'roles' | 'result';
@@ -143,23 +147,34 @@ export function TeamBuilderPage() {
   );
 }
 
-const HEALTH_STYLE: Record<string, string> = {
-  Healthy: 'bg-[#10B981]/15 text-ok',
-  Watch: 'bg-[#F59E0B]/15 text-[#F59E0B]',
-  'At risk': 'bg-[#EF4444]/15 text-[#EF4444]',
-};
-const CHEMISTRY_STYLE: Record<string, string> = {
-  strong: 'text-ok',
-  ok: 'text-soft',
-  weak: 'text-[#EF4444]',
-};
 const OPTION_NAMES = ['Best match', 'Second choice', 'Third choice'];
 
 function ResultView({ result, idea, chosen, onChoose, onRestart }: {
   result: TeamResult; idea: string; chosen: number; onChoose: (i: number) => void; onRestart: () => void;
 }) {
+  const navigate = useNavigate();
+  const { expire } = useAuth();
+  const [creating, setCreating] = useState(false);
+  const [err, setErr] = useState('');
   const opt = result.options[Math.min(chosen, result.options.length - 1)];
-  const health = healthLabel(opt.risk?.level);
+
+  async function choose() {
+    if (!opt.token) return;
+    setCreating(true);
+    setErr('');
+    try {
+      const room = await createTeam(opt.token);
+      navigate(`/teams/${room.id}`);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        expire();
+        navigate('/login', { replace: true, state: { from: '/team-builder' } });
+      } else {
+        setErr(e instanceof ApiError ? e.message : 'Something went wrong.');
+      }
+      setCreating(false);
+    }
+  }
   return (
     <section aria-labelledby="res-h">
       <h1 id="res-h" className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Your <span className="hl">best teams</span></h1>
@@ -218,31 +233,11 @@ function ResultView({ result, idea, chosen, onChoose, onRestart }: {
 
           <h3 className="mt-8 text-lg font-bold">Chemistry check</h3>
           <p className="mt-1 text-sm text-soft">How each pair works together: shared free time and work style.</p>
-          <ul className="mt-3 space-y-2" data-testid="chemistry">
-            {opt.chemistry.map((c) => (
-              <li key={`${c.a}-${c.b}`} className="rounded-2xl border border-line p-3 text-sm">
-                <span className={`font-semibold capitalize ${CHEMISTRY_STYLE[c.label]}`}>{c.label}</span>
-                <span className="text-soft"> · {c.summary}</span>
-              </li>
-            ))}
-          </ul>
+          <ChemistryList pairs={opt.chemistry} />
         </div>
 
         <div className="space-y-5">
-          <div className="card p-5" data-testid="health">
-            <p className="eyebrow">Team health</p>
-            <p className="mt-2 flex items-center gap-3">
-              <span className={`rounded-full px-4 py-1.5 text-lg font-bold ${HEALTH_STYLE[health]}`}>{health}</span>
-              {opt.risk && <span className="text-sm text-soft">stall risk {Math.round(opt.risk.score * 100)}%</span>}
-            </p>
-            {opt.risk && opt.risk.reasons.length > 0 ? (
-              <ul className="mt-3 space-y-1 text-sm text-soft">
-                {opt.risk.reasons.map((r) => <li key={r}>• {r}</li>)}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-soft">No warning signs found for this team.</p>
-            )}
-          </div>
+          <HealthCard risk={opt.risk} />
           <div className="card panel-ink p-6">
             <p className="eyebrow">Why this team</p>
             <div className="mt-4 space-y-4">
@@ -258,6 +253,17 @@ function ResultView({ result, idea, chosen, onChoose, onRestart }: {
             {opt.reasons.map((r) => <li key={r}>• {r}</li>)}
           </ul>
         </div>
+      </div>
+
+      {err && <p role="alert" className="mt-6 rounded-2xl border border-line bg-surface p-4 text-brand-light">{err}</p>}
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        {opt.token ? (
+          <button type="button" className="btn btn-primary" disabled={creating} onClick={choose}>
+            {creating ? 'Creating the room…' : `Choose option ${chosen + 1} →`}
+          </button>
+        ) : (
+          !apiBase() && <p className="text-sm text-soft">Team rooms need the Peerly server (offline demo).</p>
+        )}
       </div>
 
       {result.isDemo && <p className="mt-6 text-sm text-soft">Demo data: these are example students, not real people.</p>}
