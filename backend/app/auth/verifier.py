@@ -39,6 +39,7 @@ class MockStudentVerifier:
 
     def __init__(self, salt: str, count: int = 100) -> None:
         self._by_email: dict[str, VerifiedStudent] = {}
+        self._handle_by_hash: dict[str, str] = {}
         for i in range(1, count + 1):
             roll = f"SIM-{i:04d}"   # deliberately NOT the shape of a real roll number
             self._by_email[f"sim{i:04d}@{MOCK_DOMAIN}"] = VerifiedStudent(
@@ -46,9 +47,14 @@ class MockStudentVerifier:
                 branch=BRANCHES[(i - 1) % len(BRANCHES)],
                 year=1 + (i - 1) % 4,
             )
+            self._handle_by_hash[hash_roll(roll, salt)] = f"sim{i:04d}"
 
     def lookup(self, email: str) -> VerifiedStudent | None:
         return self._by_email.get(normalise_email(email))
+
+    def handle_for(self, roll_hash: str) -> str | None:
+        """The pseudonymous cohort handle (sim0047) for a student. Used to put them in teams."""
+        return self._handle_by_hash.get(roll_hash)
 
     def emails(self) -> list[str]:
         """Fictional login emails, for demos and tests."""

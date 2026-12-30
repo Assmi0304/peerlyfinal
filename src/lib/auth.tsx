@@ -3,6 +3,8 @@ import { apiBase, apiFetch, setToken } from './api';
 
 export interface Me {
   id: string;
+  /** Pseudonymous cohort handle (sim0047). Not an email or a roll number. */
+  handle: string | null;
   branch: string;
   year: number;
   consented_at: string;

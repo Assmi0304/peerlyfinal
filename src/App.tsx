@@ -11,6 +11,8 @@ import { TeamBuilderPage } from './pages/TeamBuilderPage';
 import { CommunityPage } from './pages/CommunityPage';
 import { PilotPage } from './pages/PilotPage';
 import { ResultsPage } from './pages/ResultsPage';
+import { TeamsPage } from './pages/TeamsPage';
+import { TeamRoomPage } from './pages/TeamRoomPage';
 import { LoginPage } from './pages/LoginPage';
 import { AccountPage } from './pages/AccountPage';
 
@@ -66,6 +68,8 @@ function Shell() {
             <Route path="/" element={<HomePage />} />
             <Route path="/pilot" element={<PilotPage />} />
             <Route path="/results" element={<ResultsPage />} />
+            <Route path="/teams" element={<RequireLogin><TeamsPage /></RequireLogin>} />
+            <Route path="/teams/:teamId" element={<RequireLogin><TeamRoomPage /></RequireLogin>} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/account" element={<RequireLogin><AccountPage /></RequireLogin>} />
             <Route path="/team-builder" element={<RequireLogin><TeamBuilderPage /></RequireLogin>} />
