@@ -42,9 +42,14 @@ class SupabaseRest:
     def __init__(self, url: str, service_key: str, transport: httpx.BaseTransport | None = None) -> None:
         if not url or not service_key:
             raise ValueError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for supabase storage")
+        headers = {"apikey": service_key, "Content-Type": "application/json"}
+        if not service_key.startswith("sb_secret_"):
+            # The old-style service_role key is a JWT and goes in both headers. The newer "sb_secret_..."
+            # keys are not JWTs: they go in the apikey header only.
+            headers["Authorization"] = f"Bearer {service_key}"
         self._http = httpx.Client(
             base_url=url.rstrip("/") + "/rest/v1",
-            headers={"apikey": service_key, "Authorization": f"Bearer {service_key}", "Content-Type": "application/json"},
+            headers=headers,
             timeout=10,
             transport=transport,
         )

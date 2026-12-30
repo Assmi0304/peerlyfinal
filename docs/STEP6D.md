@@ -10,7 +10,7 @@
 Migration 0002 tied `students.id` to Supabase's own login table. Peerly now has its own login (email code, its own tokens), so the backend creates student rows itself. 0003 removes that link. RLS stays ON, and the backend uses the **service role key**, which skips RLS. So protection now is: the public key reads nothing, and the service key lives only on the server. If you prefer Supabase Auth to own logins instead, say so and we redo this part.
 
 ## Your steps
-1. Supabase > SQL editor: paste the **contents** of `0003_backend_storage.sql` and run. Then run its two self-check queries at the bottom (all `rls` true; no rows for `students_fk`).
+1. Supabase > SQL editor: paste the **contents** of `0003_backend_storage.sql`, run it, then do the same for `0004_teams.sql` (needed for team rooms). Then run its two self-check queries at the bottom (all `rls` true; no rows for `students_fk`).
 2. Supabase > Project settings > API: copy the **Project URL** and the **service_role** key. The service key is a password: paste it only into Render, never into chat or git.
 3. Render > peerly-api > Environment: set `PEERLY_STORAGE` = `supabase`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Save (redeploys).
 4. Open `/health`: it should say `"storage":"supabase"`. Log in on the site, then in Supabase > Table editor > `students` you should see one row (roll hash, branch, year; no email). Use **Delete my data** and the row disappears.

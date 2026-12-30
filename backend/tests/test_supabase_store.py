@@ -160,3 +160,18 @@ def test_settings_refuse_supabase_storage_without_keys_and_hide_the_key():
 def test_health_says_which_storage_is_used():
     _, client = full_client(FakeSupabase())
     assert client.get("/health").json()["storage"] == "supabase"
+
+
+def test_old_style_key_goes_in_both_headers_and_new_style_secret_key_only_in_apikey():
+    seen = []
+
+    def spy(request):
+        import httpx
+        seen.append(dict(request.headers))
+        return httpx.Response(200, json=[])
+
+    import httpx
+    SupabaseRest("https://x.supabase.test", "eyJold.jwt.key", httpx.MockTransport(spy)).request("GET", "students")
+    SupabaseRest("https://x.supabase.test", "sb_secret_abc123", httpx.MockTransport(spy)).request("GET", "students")
+    assert seen[0]["apikey"] == "eyJold.jwt.key" and seen[0]["authorization"] == "Bearer eyJold.jwt.key"
+    assert seen[1]["apikey"] == "sb_secret_abc123" and "authorization" not in seen[1]
